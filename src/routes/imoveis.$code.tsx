@@ -7,8 +7,6 @@ import { PropertyGallery } from "@/components/fenomeno/PropertyGallery";
 import { InquiryCTA } from "@/components/fenomeno/InquiryCTA";
 import { PropertyCard } from "@/components/fenomeno/PropertyCard";
 import { Navbar } from "@/components/fenomeno/Navbar";
-import { WhatsAppButton } from "@/components/fenomeno/WhatsAppButton";
-import { BackToTop } from "@/components/fenomeno/BackToTop";
 import { Footer } from "@/components/fenomeno/Footer";
 import { Check, ArrowLeft, MessageSquare, Ruler, Bed, Bath, Car } from "lucide-react";
 
@@ -160,15 +158,13 @@ function PropertyDetail() {
             </Link>
           </div>
           <div className="grid md:grid-cols-3 gap-10">
-            {related.map((p, i) => (
-              <PropertyCard key={p.code} property={p} index={i} />
+            {related.map((p) => (
+              <PropertyCard key={p.code} property={p} />
             ))}
           </div>
         </section>
       )}
       <Footer />
-      <WhatsAppButton />
-      <BackToTop />
     </div>
   );
 }

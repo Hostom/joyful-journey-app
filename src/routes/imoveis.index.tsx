@@ -1,18 +1,19 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { lazy, Suspense, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { LOCATIONS, TYPES } from "@/data/properties";
 import type { PropertyLocation, PropertyType, Property } from "@/data/properties";
 import { propertiesQueryOptions } from "@/lib/properties.functions";
 import { PropertyCard } from "@/components/fenomeno/PropertyCard";
 import { SidebarFilter } from "@/components/fenomeno/SidebarFilter";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { PropertyDetailModal } from "@/components/fenomeno/PropertyDetailModal";
 import { Navbar } from "@/components/fenomeno/Navbar";
-import { WhatsAppButton } from "@/components/fenomeno/WhatsAppButton";
-import { BackToTop } from "@/components/fenomeno/BackToTop";
 import { Footer } from "@/components/fenomeno/Footer";
 import { X, SearchX, MessageSquare, SlidersHorizontal } from "lucide-react";
+
+const PropertyDetailModal = lazy(() =>
+  import("@/components/fenomeno/PropertyDetailModal").then((m) => ({ default: m.PropertyDetailModal })),
+);
 
 type Search = {
   location?: PropertyLocation;
@@ -72,24 +73,14 @@ export const Route = createFileRoute("/imoveis/")({
 function ListingsPage() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
-  const { data: PROPERTIES } = useSuspenseQuery(propertiesQueryOptions);
+  const { data: properties } = useQuery({
+    ...propertiesQueryOptions,
+    initialData: Route.useLoaderData(),
+  });
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
   const [selectedProperty, setSelectedProperty] = useState<Property | null>(null);
 
-  useEffect(() => {
-    const obs = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((e) => {
-          if (e.isIntersecting) e.target.classList.add("active");
-        });
-      },
-      { threshold: 0.12, rootMargin: "0px 0px -60px 0px" },
-    );
-    document.querySelectorAll(".reveal-up").forEach((el) => obs.observe(el));
-    return () => obs.disconnect();
-  });
-
-  const filtered = PROPERTIES.filter((p) => {
+  const filtered = properties.filter((p) => {
     if (search.location && p.location !== search.location) return false;
     if (search.type && p.type !== search.type) return false;
     if (search.minPrice && p.price > 0 && p.price < search.minPrice) return false;
@@ -132,15 +123,15 @@ function ListingsPage() {
 
   return (
     <div className="bg-cream-foundation text-forest-deep min-h-screen relative overflow-hidden">
-      <div className="absolute top-1/4 left-0 w-[500px] h-[500px] bg-gold-champagne/8 rounded-full blur-[140px] pointer-events-none -translate-x-1/2 z-0" />
-      <div className="absolute top-2/3 right-0 w-[600px] h-[600px] bg-forest-mid/4 rounded-full blur-[160px] pointer-events-none translate-x-1/3 z-0" />
-      <div className="absolute bottom-1/4 left-1/3 w-[400px] h-[400px] bg-gold-champagne/5 rounded-full blur-[120px] pointer-events-none z-0" />
+      <div className="hidden lg:block absolute top-1/4 left-0 w-[500px] h-[500px] bg-gold-champagne/8 rounded-full blur-[140px] pointer-events-none -translate-x-1/2 z-0" />
+      <div className="hidden lg:block absolute top-2/3 right-0 w-[600px] h-[600px] bg-forest-mid/4 rounded-full blur-[160px] pointer-events-none translate-x-1/3 z-0" />
+      <div className="hidden lg:block absolute bottom-1/4 left-1/3 w-[400px] h-[400px] bg-gold-champagne/5 rounded-full blur-[120px] pointer-events-none z-0" />
 
       <Navbar />
 
       <div className="relative isolate">
         <div
-          className="absolute bottom-0 left-0 w-auto opacity-25 md:opacity-40 pointer-events-none -z-10 select-none -translate-x-[20%]"
+          className="hidden lg:block absolute bottom-0 left-0 w-auto max-h-[1600px] opacity-40 pointer-events-none -z-10 select-none -translate-x-[20%]"
           style={{
             top: "max(40vh, 340px)",
           }}
@@ -148,7 +139,7 @@ function ListingsPage() {
           <img src="/bg-logo-symbol.svg" alt="" loading="lazy" className="w-auto h-full object-contain object-left-bottom" />
         </div>
 
-        <section className="relative h-[40vh] min-h-[340px] overflow-hidden flex flex-col justify-end pb-10 pt-28">
+        <section className="relative min-h-[max(40vh,340px)] overflow-hidden flex flex-col justify-end pb-10 pt-28">
           <div className="absolute inset-0">
             <img
               src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=2000&q=80"
@@ -176,8 +167,8 @@ function ListingsPage() {
         </section>
 
         <section className="py-12 px-6 lg:px-12 max-w-[1600px] mx-auto z-10 relative">
-          <div className="grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-10 items-start relative z-10">
-            <aside className="hidden lg:block sticky top-[100px] h-[calc(100vh-140px)] max-h-[780px] glass3d bg-transparent border border-gold-champagne/30 rounded-lg flex flex-col overflow-hidden">
+          <div className="grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)] gap-10 items-start relative z-10">
+            <aside className="hidden lg:flex sticky top-[100px] h-[calc(100vh-140px)] max-h-[780px] glass3d bg-transparent border border-gold-champagne/30 rounded-lg flex-col overflow-hidden">
               <div className="overflow-y-auto p-6 h-full">
                 <SidebarFilter
                   initialValues={search}
@@ -188,13 +179,21 @@ function ListingsPage() {
             </aside>
 
             <div className="flex flex-col gap-6">
-              <div className="flex items-center justify-between pb-4 border-b border-forest-deep/10">
+              <div className="flex flex-wrap gap-3 items-center justify-between pb-4 border-b border-forest-deep/10">
                 <span className="text-sm font-sans font-bold text-forest-deep">
                   {filtered.length} {filtered.length === 1 ? "imóvel" : "imóveis"}{" "}
                   <span className="font-normal text-forest-mid/60 font-sans">
                     encontrado{filtered.length !== 1 ? "s" : ""}
                   </span>
                 </span>
+                <button
+                  type="button"
+                  onClick={() => setIsMobileFilterOpen(true)}
+                  className="lg:hidden inline-flex items-center gap-2 min-h-11 bg-forest-deep text-gold-champagne px-4 rounded-full font-bold text-xs uppercase tracking-wider"
+                >
+                  <SlidersHorizontal className="size-4" />
+                  Filtrar
+                </button>
                 {hasFilters && (
                   <button
                     type="button"
@@ -214,7 +213,7 @@ function ListingsPage() {
                       key={f.key}
                       type="button"
                       onClick={() => removeFilter(f.key)}
-                      className="inline-flex items-center gap-1.5 bg-forest-deep/8 text-forest-deep px-3 py-1.5 rounded-full text-[11px] font-sans font-semibold hover:bg-red-100 hover:text-red-700 transition-colors cursor-pointer"
+                      className="inline-flex items-center max-w-full [overflow-wrap:anywhere] gap-1.5 bg-forest-deep/8 text-forest-deep px-3 py-1.5 rounded-full text-[11px] font-sans font-semibold hover:bg-red-100 hover:text-red-700 transition-colors cursor-pointer"
                     >
                       {f.label}
                       <X className="w-3 h-3" />
@@ -240,16 +239,12 @@ function ListingsPage() {
                   </button>
                 </div>
               ) : (
-                <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-7 lg:gap-8">
-                  {filtered.map((p, i) => (
-                    <PropertyCard key={p.code} property={p} index={i} onSelect={setSelectedProperty} />
-                  ))}
-                </div>
+                <PropertyResults key={JSON.stringify(search)} properties={filtered} onSelect={setSelectedProperty} />
               )}
 
               <div className="mt-16 bg-forest-deep text-cream-foundation rounded-2xl p-8 md:p-12 relative overflow-hidden border border-gold-champagne/30 shadow-2xl flex flex-col md:flex-row items-center justify-between gap-8">
                 <div
-                  className="absolute inset-0 opacity-10 pointer-events-none mix-blend-overlay"
+                  className="hidden lg:block absolute inset-0 opacity-10 pointer-events-none mix-blend-overlay"
                   style={{
                     backgroundImage:
                       "url(https://images.unsplash.com/photo-1542361345-89e58247f2d5?auto=format&fit=crop&w=1200&q=80)",
@@ -284,17 +279,6 @@ function ListingsPage() {
           </div>
         </section>
 
-        <div className="fixed bottom-6 right-6 z-40 lg:hidden">
-          <button
-            type="button"
-            onClick={() => setIsMobileFilterOpen(true)}
-            className="flex items-center gap-2 bg-forest-deep text-gold-classic border border-gold-classic px-5 py-3 rounded-full shadow-xl font-bold font-sans text-xs uppercase tracking-[0.15em] hover:bg-forest-mid transition-all active:scale-95 cursor-pointer"
-          >
-            <SlidersHorizontal className="w-4 h-4" />
-            Filtrar {hasFilters && `(${activeFilters.length})`}
-          </button>
-        </div>
-
         <Sheet open={isMobileFilterOpen} onOpenChange={setIsMobileFilterOpen}>
           <SheetContent
             side="left"
@@ -315,15 +299,50 @@ function ListingsPage() {
             </div>
           </SheetContent>
         </Sheet>
-        <PropertyDetailModal
-          property={selectedProperty}
-          isOpen={!!selectedProperty}
-          onClose={() => setSelectedProperty(null)}
-        />
+        {selectedProperty && (
+          <Suspense
+            fallback={
+              <div role="status" className="fixed inset-0 z-50 grid place-items-center bg-forest-deep/80 text-white">
+                Carregando imóvel…
+              </div>
+            }
+          >
+            <PropertyDetailModal property={selectedProperty} isOpen onClose={() => setSelectedProperty(null)} />
+          </Suspense>
+        )}
       </div>
       <Footer />
-      <WhatsAppButton />
-      <BackToTop />
     </div>
+  );
+}
+
+const PAGE_SIZE = 6;
+
+function PropertyResults({
+  properties,
+  onSelect,
+}: {
+  properties: Property[];
+  onSelect: (property: Property) => void;
+}) {
+  const [limit, setLimit] = useState(PAGE_SIZE);
+
+  return (
+    <>
+      <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-7 lg:gap-8">
+        {properties.slice(0, limit).map((property) => (
+          <PropertyCard key={property.code} property={property} onSelect={onSelect} />
+        ))}
+      </div>
+      {limit < properties.length && (
+        <button
+          type="button"
+          className="self-center rounded-lg bg-forest-deep text-cream-foundation px-6 py-3 text-sm font-semibold hover:bg-forest-mid cursor-pointer"
+          onClick={() => setLimit((current) => current + PAGE_SIZE)}
+        >
+          Ver mais imóveis
+        </button>
+      )}
+    </>
   );
 }

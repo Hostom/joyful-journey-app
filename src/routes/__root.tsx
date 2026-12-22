@@ -83,7 +83,7 @@ const WEBSITE_SCHEMA = {
     name: "Fenômeno Imóveis",
     url: "https://fenomenoimoveis.lovable.app",
     logo: "https://fenomenoimoveis.lovable.app/logo.svg",
-    telephone: "+55 47 9983-7494",
+    telephone: "+55 47 99983-7494",
     email: "adm.fenomenoimoveis@gmail.com",
     address: {
       "@type": "PostalAddress",

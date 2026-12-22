@@ -91,7 +91,7 @@ export function ContactLeadModal({ open, onOpenChange, channel, redirectUrl, def
               autoComplete="tel"
               maxLength={40}
               className={inputClass(Boolean(errors.phone))}
-              placeholder="+55 (47) 9983-7494"
+              placeholder="+55 (47) 99983-7494"
             />
           </Field>
 

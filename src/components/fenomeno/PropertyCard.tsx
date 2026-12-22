@@ -1,16 +1,14 @@
 import { Link } from "@tanstack/react-router";
 import type { Property } from "@/data/properties";
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Heart, ChevronLeft, ChevronRight, MapPin, Ruler, Bed, Car } from "lucide-react";
 
-export function PropertyCard({
+export const PropertyCard = memo(function PropertyCard({
   property,
-  index = 0,
   onSelect,
 }: {
   property: Property;
-  index?: number;
   onSelect?: (property: Property) => void;
 }) {
   const [imgIndex, setImgIndex] = useState(0);
@@ -18,7 +16,7 @@ export function PropertyCard({
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const scrollerRef = useRef<HTMLDivElement>(null);
-  const imageWrapRef = useRef<HTMLDivElement>(null);
+  const [browsing, setBrowsing] = useState(false);
 
   const hasImages = property.images.length > 0;
   const total = property.images.length;
@@ -32,8 +30,9 @@ export function PropertyCard({
   const scrollToIndex = (i: number) => {
     const el = scrollerRef.current;
     if (!el) return;
+    setBrowsing(true);
     const target = el.clientWidth * i;
-    el.scrollTo({ left: target, behavior: "smooth" });
+    el.scrollTo({ left: target, behavior: Math.abs(i - imgIndex) > 1 ? "instant" : "smooth" });
   };
 
   const goPrev = () => {
@@ -75,8 +74,9 @@ export function PropertyCard({
 
   const handleScroll = () => {
     const el = scrollerRef.current;
-    if (!el) return;
-    const i = Math.round(el.scrollLeft / el.clientWidth);
+    if (!el?.clientWidth) return;
+    if (!browsing) setBrowsing(true);
+    const i = Math.max(0, Math.min(total - 1, Math.round(el.scrollLeft / el.clientWidth)));
     if (i !== imgIndex) setImgIndex(i);
   };
 
@@ -113,8 +113,7 @@ export function PropertyCard({
 
   const propertyCode = `IM${property.code}`;
 
-  const wrapperClass = "reveal-up group block h-full text-left";
-  const wrapperStyle = { transitionDelay: `${index * 80}ms` };
+  const wrapperClass = "group block h-full min-w-0 text-left";
 
   const handleCardKeyDown = (e: React.KeyboardEvent) => {
     if (e.target !== e.currentTarget) return;
@@ -128,7 +127,6 @@ export function PropertyCard({
       <div className="h-full flex flex-col bg-white rounded-2xl overflow-hidden shadow-md hover:shadow-2xl transition-all duration-400 border border-cream-stone/60 hover:border-gold-classic/40 hover:-translate-y-1">
         {/* Image wrapper */}
         <div
-          ref={imageWrapRef}
           className="relative overflow-hidden aspect-[4/3] lg:aspect-[16/11] w-full bg-cream-stone/30 outline-none"
           tabIndex={0}
           onKeyDown={handleKeyDown}
@@ -147,16 +145,18 @@ export function PropertyCard({
                   key={`${src}-${i}`}
                   className="relative shrink-0 w-full h-full snap-center"
                 >
-                  <img
-                    src={src}
-                    alt={`${property.name} — foto ${i + 1}`}
-                    onClick={i === imgIndex ? handleImageClick : undefined}
-                    loading={i === 0 ? "eager" : "lazy"}
-                    decoding="async"
-                    className={`w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 ${
-                      i === imgIndex ? "cursor-zoom-in" : ""
-                    }`}
-                  />
+                  {(i === imgIndex || (browsing && Math.abs(i - imgIndex) === 1)) && (
+                    <img
+                      src={src}
+                      alt={`${property.name} — foto ${i + 1}`}
+                      onClick={i === imgIndex ? handleImageClick : undefined}
+                      loading="lazy"
+                      decoding="async"
+                      className={`w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 ${
+                        i === imgIndex ? "cursor-zoom-in" : ""
+                      }`}
+                    />
+                  )}
                 </div>
               ))}
             </div>
@@ -189,7 +189,7 @@ export function PropertyCard({
               <button
                 type="button"
                 onClick={handlePrevImage}
-                className="absolute left-2 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/80 hover:bg-white text-forest-deep shadow-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 z-10 cursor-pointer hover:scale-110"
+                className="absolute left-2 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/80 hover:bg-white text-forest-deep shadow-lg flex items-center justify-center opacity-100 lg:opacity-0 lg:group-hover:opacity-100 focus-visible:opacity-100 transition-all duration-300 z-10 cursor-pointer hover:scale-110"
                 aria-label="Imagem anterior"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -197,7 +197,7 @@ export function PropertyCard({
               <button
                 type="button"
                 onClick={handleNextImage}
-                className="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/80 hover:bg-white text-forest-deep shadow-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 z-10 cursor-pointer hover:scale-110"
+                className="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/80 hover:bg-white text-forest-deep shadow-lg flex items-center justify-center opacity-100 lg:opacity-0 lg:group-hover:opacity-100 focus-visible:opacity-100 transition-all duration-300 z-10 cursor-pointer hover:scale-110"
                 aria-label="Próxima imagem"
               >
                 <ChevronRight className="w-4 h-4" />
@@ -208,14 +208,18 @@ export function PropertyCard({
           {/* Image dots */}
           {total > 1 && (
             <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 z-10 bg-black/30 px-3 py-1.5 rounded-full backdrop-blur-sm">
-              {property.images.map((_, i) => (
-                <span
-                  key={i}
-                  className={`w-2 h-2 rounded-full transition-all duration-300 ${
-                    imgIndex === i ? "bg-white scale-125" : "bg-white/50"
-                  }`}
-                />
-              ))}
+              {total > 8 ? (
+                <span className="text-xs text-white tabular-nums">{imgIndex + 1} / {total}</span>
+              ) : (
+                property.images.map((_, i) => (
+                  <span
+                    key={i}
+                    className={`w-2 h-2 rounded-full transition-all duration-300 ${
+                      imgIndex === i ? "bg-white scale-125" : "bg-white/50"
+                    }`}
+                  />
+                ))
+              )}
             </div>
           )}
         </div>
@@ -252,18 +256,18 @@ export function PropertyCard({
             </div>
           </div>
 
-          <div className="flex items-center justify-between pt-5 border-t border-forest-deep/8 mt-4">
-            <div className="flex flex-col">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-5 border-t border-forest-deep/8 mt-4">
+            <div className="flex flex-col grow-[20]">
               <span className="text-[9px] uppercase tracking-[0.2em] text-forest-mid/50 font-sans font-bold mb-0.5">
                 {property.price > 0 ? "A partir de" : "Valor"}
               </span>
-              <span className="text-xl font-sans font-black text-forest-deep tracking-tight">
+              <span className="text-xl whitespace-nowrap font-sans font-black text-forest-deep tracking-tight">
                 {property.priceLabel}
               </span>
             </div>
             <button
               type="button"
-              className="bg-forest-deep hover:bg-gold-classic text-cream-foundation hover:text-forest-deep font-sans font-bold px-5 py-2.5 rounded-lg text-[11px] uppercase tracking-[0.12em] transition-all duration-300 shrink-0 cursor-pointer shadow-sm hover:shadow-md"
+              className="bg-forest-deep hover:bg-gold-classic text-cream-foundation hover:text-forest-deep font-sans font-bold grow px-3 py-3 rounded-lg text-[11px] uppercase tracking-[0.12em] transition-all duration-300 shrink-0 cursor-pointer shadow-sm hover:shadow-md"
             >
               Ver Detalhes
             </button>
@@ -281,7 +285,6 @@ export function PropertyCard({
         onClick={handleCardClick}
         onKeyDown={handleCardKeyDown}
         className={`${wrapperClass} cursor-pointer`}
-        style={wrapperStyle}
       >
         {cardInner}
       </div>
@@ -290,14 +293,14 @@ export function PropertyCard({
         to="/imoveis/$code"
         params={{ code: property.code }}
         className={wrapperClass}
-        style={wrapperStyle}
       >
         {cardInner}
       </Link>
     )}
 
     {/* Lightbox */}
-    <Dialog open={lightboxOpen} onOpenChange={setLightboxOpen}>
+    {lightboxOpen && (
+      <Dialog open onOpenChange={setLightboxOpen}>
       <DialogContent className="bg-black/95 border-none shadow-none max-w-[96vw] lg:max-w-[90vw] max-h-[92vh] p-0 focus:outline-none">
         <div className="relative w-full h-[88vh] flex items-center justify-center">
           {hasImages && (
@@ -337,7 +340,8 @@ export function PropertyCard({
           )}
         </div>
       </DialogContent>
-    </Dialog>
+      </Dialog>
+    )}
     </>
   );
-}
+});

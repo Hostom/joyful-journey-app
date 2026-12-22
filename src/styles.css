@@ -277,8 +277,10 @@
   }
 }
 
-.animate-whatsapp-vibrate {
-  animation: whatsapp-vibrate 5s infinite;
+@media (width >= 64rem) {
+  .animate-whatsapp-vibrate {
+    animation: whatsapp-vibrate 5s infinite;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

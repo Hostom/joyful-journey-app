@@ -5,8 +5,6 @@ import { propertiesQueryOptions } from "@/lib/properties.functions";
 import { CoverFlowCarousel } from "@/components/ui/3-d-coverflow-carousel";
 import { AdvancedFilter } from "@/components/fenomeno/AdvancedFilter";
 import { Navbar } from "@/components/fenomeno/Navbar";
-import { WhatsAppButton } from "@/components/fenomeno/WhatsAppButton";
-import { BackToTop } from "@/components/fenomeno/BackToTop";
 import { Footer } from "@/components/fenomeno/Footer";
 import { ContactLeadModal } from "@/components/fenomeno/ContactLeadModal";
 import { Building2, Handshake, TrendingUp, Headphones, ArrowRight, MessageSquare, Mail } from "lucide-react";
@@ -21,7 +19,7 @@ const REAL_ESTATE_AGENT_SCHEMA = {
   url: "https://fenomenoimoveis.lovable.app",
   logo: "https://fenomenoimoveis.lovable.app/logo.svg",
   image: "https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1600&q=80",
-  telephone: "+55 47 9983-7494",
+  telephone: "+55 47 99983-7494",
   email: "adm.fenomenoimoveis@gmail.com",
   address: {
     "@type": "PostalAddress",
@@ -36,6 +34,7 @@ const REAL_ESTATE_AGENT_SCHEMA = {
   },
   sameAs: [
     "https://www.fenomenoimoveis.com.br",
+    "https://www.instagram.com/fenomenoimoveis/",
   ],
 };
 
@@ -144,8 +143,6 @@ function Index() {
       <Testimonials />
       <Contact />
       <Footer />
-      <WhatsAppButton />
-      <BackToTop />
     </div>
   );
 }
@@ -495,7 +492,7 @@ function Contact() {
             {[
               ["Escritório", "Av. Atlântica, 3230\nBalneário Camboriú · SC"],
               ["Atendimento", "Seg–Sáb · 09h às 20h\nDomingo sob agendamento"],
-              ["Contato Direto", "+55 (47) 9983-7494\nadm.fenomenoimoveis@gmail.com"],
+              ["Contato Direto", "+55 (47) 99983-7494\nadm.fenomenoimoveis@gmail.com"],
             ].map(([k, v]) => (
               <div key={k}>
                 <div className="text-[10px] md:text-[11px] uppercase tracking-[0.25em] text-gold-champagne mb-3">{k}</div>
