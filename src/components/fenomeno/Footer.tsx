@@ -3,6 +3,9 @@ import { Instagram, Mail } from "lucide-react";
 import { BackToTop } from "./BackToTop";
 import { WhatsAppIcon } from "./WhatsAppIcon";
 
+const contactLinkClass =
+  "flex items-center gap-3.5 min-h-11 hover:text-gold-champagne transition-colors focus-visible:outline-gold-champagne focus-visible:outline-offset-4";
+
 export function Footer() {
   return (
     <footer className="bg-forest-deep text-cream-foundation/60 border-t border-gold-champagne/10">
@@ -59,30 +62,18 @@ export function Footer() {
           </ul>
         </nav>
         <section aria-labelledby="footer-contact" className="min-w-0">
-          <div className="flex items-center gap-4 mb-3">
-            <h2
-              id="footer-contact"
-              className="text-[11px] uppercase tracking-[0.25em] text-gold-champagne"
-            >
-              Contato
-            </h2>
-            <span className="h-px flex-1 bg-gold-champagne/20" />
-            <a
-              href="https://www.instagram.com/fenomenoimoveis/"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Instagram da Fenômeno Imóveis"
-              className="inline-flex size-11 items-center justify-center rounded-md border border-gold-champagne/30 text-gold-champagne hover:bg-gold-champagne hover:text-forest-deep transition-colors focus-visible:outline-gold-champagne focus-visible:outline-offset-4"
-            >
-              <Instagram className="size-5" aria-hidden="true" />
-            </a>
-          </div>
-          <address className="grid gap-4 not-italic text-cream-foundation/90">
+          <h2
+            id="footer-contact"
+            className="flex items-center h-11 text-[11px] uppercase tracking-[0.25em] text-gold-champagne mb-2"
+          >
+            Contato
+          </h2>
+          <address className="grid gap-3 not-italic text-cream-foundation/90">
             <a
               href="https://wa.me/5547999837494"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-3.5 min-h-11 hover:text-gold-champagne transition-colors focus-visible:outline-gold-champagne focus-visible:outline-offset-4"
+              className={contactLinkClass}
             >
               <WhatsAppIcon className="size-5 shrink-0 text-gold-champagne" />
               <span>
@@ -90,10 +81,7 @@ export function Footer() {
                 <span className="text-base font-medium">+55 (47) 99983-7494</span>
               </span>
             </a>
-            <a
-              href="mailto:adm.fenomenoimoveis@gmail.com"
-              className="flex items-center gap-3.5 min-h-11 hover:text-gold-champagne transition-colors focus-visible:outline-gold-champagne focus-visible:outline-offset-4"
-            >
+            <a href="mailto:adm.fenomenoimoveis@gmail.com" className={contactLinkClass}>
               <Mail
                 className="size-5 shrink-0 text-gold-champagne"
                 strokeWidth={1.6}
@@ -104,6 +92,19 @@ export function Footer() {
                 <span className="text-sm [overflow-wrap:anywhere]">
                   adm.fenomenoimoveis@gmail.com
                 </span>
+              </span>
+            </a>
+            <a
+              href="https://www.instagram.com/fenomenoimoveis/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Instagram da Fenômeno Imóveis, ver perfil"
+              className={contactLinkClass}
+            >
+              <Instagram className="size-5 shrink-0 text-gold-champagne" aria-hidden="true" />
+              <span>
+                <span className="block text-xs text-cream-foundation/65 mb-1">Instagram</span>
+                <span className="text-sm">Ver perfil</span>
               </span>
             </a>
           </address>
