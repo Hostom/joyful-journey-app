@@ -34,6 +34,7 @@ type PropertyDetailModalProps = {
   property: Property | null;
   isOpen: boolean;
   onClose: () => void;
+  returnFocusTo?: HTMLElement | null;
 };
 
 const CATEGORY_OPTIONS = [
@@ -92,7 +93,7 @@ const getCoordinates = (property: Property): { lat: number; lng: number } | null
 };
 
 
-export function PropertyDetailModal({ property, isOpen, onClose }: PropertyDetailModalProps) {
+export function PropertyDetailModal({ property, isOpen, onClose, returnFocusTo }: PropertyDetailModalProps) {
   const [leadOpen, setLeadOpen] = useState(false);
   const [selectedCategories, setSelectedCategories] = useState<string[]>(["escola", "mercado", "farmacia", "academia"]);
   const [places, setPlaces] = useState<any[]>([]);
@@ -232,7 +233,14 @@ export function PropertyDetailModal({ property, isOpen, onClose }: PropertyDetai
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="glass3d bg-transparent border-none shadow-none text-cream-foundation max-w-[92vw] lg:max-w-[75vw] max-h-[88vh] p-6 md:p-10 focus:outline-none flex flex-col rounded-lg">
+      <DialogContent
+        onCloseAutoFocus={(event) => {
+          if (returnFocusTo?.isConnected) {
+            event.preventDefault();
+            returnFocusTo.focus({ preventScroll: true });
+          }
+        }}
+        className="glass3d bg-transparent border-none shadow-none text-cream-foundation max-w-[92vw] lg:max-w-[75vw] max-h-[88vh] p-6 md:p-10 focus:outline-none flex flex-col rounded-lg">
         <div className="overflow-y-auto flex-1 pr-1 lg:pr-3 mt-4">
           {/* Main Grid */}
           <div className="grid lg:grid-cols-[1.3fr_1fr] gap-8 md:gap-12 items-start">

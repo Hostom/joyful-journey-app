@@ -1,10 +1,14 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Heart, MapPin, Play } from "lucide-react";
 import type { Property } from "@/data/properties";
 import { usePropertyFavorites } from "@/hooks/use-property-favorites";
 import { normalizeText } from "@/lib/property-search";
 import { PropertyTour } from "./PropertyTour";
+
+const PropertyDetailModal = lazy(() =>
+  import("./PropertyDetailModal").then((module) => ({ default: module.PropertyDetailModal })),
+);
 
 // Keep the expanded feed when browser Back restores this history entry.
 let lastFeed: { entry?: string; filter: string; limit: number } | undefined;
@@ -18,6 +22,8 @@ export function HomeInventory({ properties }: { properties: Property[] }) {
     lastFeed = { entry, filter, limit };
   }, [entry, filter, limit]);
   const [tour, setTour] = useState<string | null>(null);
+  const [selectedProperty, setSelectedProperty] = useState<Property | null>(null);
+  const cardButton = useRef<HTMLButtonElement>(null);
   const { favorites, toggle } = usePropertyFavorites();
   const ordered = [
     ...properties.filter((p) => p.featured),
@@ -66,13 +72,11 @@ export function HomeInventory({ properties }: { properties: Property[] }) {
         {visible.slice(0, limit).map((p) => (
           <article key={p.code} className="inventory-card">
             <div className="inventory-photo">
-              <Link to="/imoveis/$code" params={{ code: p.code }} aria-label={`Ver ${p.name}`}>
-                {p.images[0] ? (
-                  <img src={p.images[0]} loading="lazy" decoding="async" alt={p.name} />
-                ) : (
-                  <span>Sem fotos</span>
-                )}
-              </Link>
+              {p.images[0] ? (
+                <img src={p.images[0]} loading="lazy" decoding="async" alt={p.name} />
+              ) : (
+                <span>Sem fotos</span>
+              )}
               <button
                 className="inventory-heart"
                 aria-label={`Favoritar ${p.name}`}
@@ -92,24 +96,39 @@ export function HomeInventory({ properties }: { properties: Property[] }) {
                 <MapPin size={14} />
                 {[p.neighborhood, p.location].filter(Boolean).join(" · ")}
               </p>
-              <h3>
-                <Link to="/imoveis/$code" params={{ code: p.code }}>
-                  {p.name}
-                </Link>
-              </h3>
+              <h3>{p.name}</h3>
               <p>
                 {p.area} m² · {p.suites} suítes · {p.parking} vagas
               </p>
               <div>
                 <strong>{p.priceLabel}</strong>
-                <Link to="/imoveis/$code" params={{ code: p.code }}>
+                <button
+                  type="button"
+                  className="inventory-open"
+                  aria-label={`Ver imóvel: ${p.name}`}
+                  aria-haspopup="dialog"
+                  onClick={(event) => {
+                    cardButton.current = event.currentTarget;
+                    setSelectedProperty(p);
+                  }}
+                >
                   Ver imóvel →
-                </Link>
+                </button>
               </div>
             </div>
           </article>
         ))}
       </div>
+      {selectedProperty && (
+        <Suspense fallback={<div className="fixed inset-0 z-50 grid place-items-center bg-forest-deep/80 text-white" role="status">Carregando imóvel…</div>}>
+          <PropertyDetailModal
+            isOpen
+            property={selectedProperty}
+            returnFocusTo={cardButton.current}
+            onClose={() => setSelectedProperty(null)}
+          />
+        </Suspense>
+      )}
       {!visible.length && (
         <p className="p-6 text-center">
           {filter === "Favoritos"
