@@ -181,3 +181,7 @@ As APIs de ambas as pontas devem responder com os códigos de status HTTP padrã
 
 ### Política de Retentativas para Webhooks
 Em caso de falha de conexão ou erro temporário do servidor (status HTTP `5xx` ou timeout), o sistema de envio deve re-enviar a notificação aplicando uma fila com **Backoff Exponencial com ruído (jitter)** (ex: tentativas após 1 min, 5 min, 30 min, 2h e 6h) antes de descartar a operação ou alertar o administrador.
+
+## Tours e filtros do catálogo
+
+No POST de sincronização, o CRM pode enviar `videoUrl` com a URL HTTPS direta de um vídeo reproduzível no navegador (MP4 ou WebM), `purpose` com `venda` ou `aluguel`, e `status` com o estágio do imóvel, como `Em construção`. Para locação, envie o preço mensal. Imóveis antigos são tratados como venda. Omita os campos para preservar os valores existentes ou envie `videoUrl: null` para remover um tour. Os atalhos de características usam o bairro e o array `features` do imóvel.

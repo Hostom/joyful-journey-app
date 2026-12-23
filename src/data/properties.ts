@@ -9,6 +9,9 @@ export type PropertyType = "Apartamento" | "Cobertura" | "Penthouse" | "Casa";
 export type PropertyCode = string;
 
 export type Property = {
+  purpose?: "venda" | "aluguel";
+  status?: string;
+  videoUrl?: string;
   code: PropertyCode;
   name: string;
   location: PropertyLocation;

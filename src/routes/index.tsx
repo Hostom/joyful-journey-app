@@ -1,9 +1,11 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { propertiesQueryOptions } from "@/lib/properties.functions";
-import { CoverFlowCarousel } from "@/components/ui/3-d-coverflow-carousel";
-import { AdvancedFilter } from "@/components/fenomeno/AdvancedFilter";
+import { HomeInventory } from "@/components/fenomeno/HomeInventory";
+import { PropertySearchForm } from "@/components/fenomeno/PropertySearchForm";
+import type { Property } from "@/data/properties";
+import "@/home.css";
 import { Navbar } from "@/components/fenomeno/Navbar";
 import { Footer } from "@/components/fenomeno/Footer";
 import { ContactLeadModal } from "@/components/fenomeno/ContactLeadModal";
@@ -120,6 +122,7 @@ const TESTIMONIALS = [
 ];
 
 function Index() {
+  const { data: properties } = useSuspenseQuery(propertiesQueryOptions);
   useEffect(() => {
     const obs = new IntersectionObserver(
       (entries) => {
@@ -136,8 +139,8 @@ function Index() {
   return (
     <div className="bg-cream-foundation text-forest-deep">
       <Navbar transparent />
-      <Hero />
-      <Properties />
+      <Hero properties={properties} />
+      <HomeInventory properties={properties} />
       <About />
       <Services />
       <Testimonials />
@@ -147,156 +150,19 @@ function Index() {
   );
 }
 
-function Hero() {
+function Hero({ properties }: { properties: Property[] }) {
   const navigate = useNavigate();
-  const imgRef = useRef<HTMLImageElement>(null);
-  useEffect(() => {
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReducedMotion) return;
-
-    const onScroll = () => {
-      if (!imgRef.current) return;
-      const y = window.scrollY;
-      imgRef.current.style.transform = `translate3d(0, ${y * 0.25}px, 0) scale(1.1)`;
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-  return (
-    <section id="top" className="relative min-h-screen lg:h-screen lg:min-h-[880px] overflow-hidden">
-      <div className="absolute inset-0">
-        <img
-          ref={imgRef}
-          src={HERO_IMG}
-          alt="Skyline de Balneário Camboriú"
-          className="w-full h-full object-cover will-change-transform"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-forest-deep/70 via-forest-deep/30 to-forest-deep" />
-      </div>
-      <div className="relative z-10 h-full flex flex-col justify-start pt-24 md:pt-28 lg:pt-28 pb-16 px-6 lg:px-12 max-w-7xl mx-auto">
-        <div className="mb-8 w-full">
-          <AdvancedFilter
-            variant="hero"
-            onSubmit={(values) => {
-              navigate({
-                to: "/imoveis",
-                search: values,
-              });
-            }}
-          />
-        </div>
-        <p className="text-xs uppercase tracking-[0.4em] text-gold-champagne mb-6">
-          Imóveis de Alto Padrão · Balneário Camboriú
-        </p>
-        <h1 className="font-display text-cream-foundation text-5xl md:text-7xl lg:text-8xl leading-[0.95] max-w-5xl">
-          Os melhores imóveis de <em className="italic text-gold-champagne">alto padrão</em>
-          <br />
-          no endereço mais valorizado do Brasil.
-        </h1>
-        <p className="mt-8 max-w-xl text-cream-foundation/80 text-lg leading-relaxed">
-          Compre ou invista em coberturas exclusivas, apartamentos frente mar e oportunidades off-market de alta
-          valorização.
-        </p>
-        <div className="mt-12 flex flex-wrap gap-4">
-          <a
-            href="#properties"
-            className="inline-flex items-center gap-3 bg-gold-classic text-forest-deep px-8 py-4 text-xs uppercase tracking-[0.25em] font-medium hover:bg-gold-champagne transition-colors"
-          >
-            Explorar Imóveis
-            <ArrowRight className="w-4 h-4" />
-          </a>
-          <a
-            href="#contact"
-            className="inline-flex items-center gap-3 border border-cream-foundation/30 text-cream-foundation px-8 py-4 text-xs uppercase tracking-[0.25em] hover:border-gold-champagne hover:text-gold-champagne transition-colors"
-          >
-            Falar com um Consultor
-          </a>
-        </div>
-      </div>
-    </section>
-  );
+  return <section id="top" className="home-hero">
+    <img src={HERO_IMG} alt="Vista de Balneário Camboriú" fetchPriority="high" />
+    <div className="home-hero-inner"><div className="home-intro">
+      <p>Balneário Camboriú e região</p>
+      <h1>Imóveis de <em>alto padrão</em> no litoral catarinense.</h1>
+    </div><PropertySearchForm properties={properties} onSubmit={search => navigate({to:"/imoveis",search})}/></div>
+  </section>;
 }
 
 function SectionLabel({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return <p className={`text-xs uppercase tracking-[0.4em] text-gold-classic mb-6 ${className}`}>{children}</p>;
-}
-
-const FILTER_REGIONS = ["Praia Brava", "Frente Mar", "Barra Sul", "Centro", "Barra Norte"];
-const NEIGHBORHOOD_FILTERS = ["Todos", ...FILTER_REGIONS];
-
-function Properties() {
-  const { data: ALL_PROPERTIES } = useSuspenseQuery(propertiesQueryOptions);
-  const [activeFilter, setActiveFilter] = useState("Todos");
-
-  // "featured" é marcado pelo CRM por imóvel; aqui só selecionamos quantos exibir por região.
-  const getFeaturedByRegion = (region: string, limit: number) =>
-    ALL_PROPERTIES.filter(
-      (p) => p.featured && p.neighborhood.toLowerCase().includes(region.toLowerCase()),
-    ).slice(0, limit);
-
-  const FEATURED_PROPERTIES =
-    activeFilter === "Todos"
-      ? FILTER_REGIONS.flatMap((region) => getFeaturedByRegion(region, 2))
-      : getFeaturedByRegion(activeFilter, 5);
-
-  return (
-    <section id="properties" className="py-32 px-6 lg:px-12 max-w-7xl mx-auto">
-      <div className="reveal-up flex flex-col md:flex-row md:items-end md:justify-between gap-8 mb-8">
-        <div>
-          <SectionLabel>Imóveis em Destaque</SectionLabel>
-          <h2 className="font-display text-5xl md:text-6xl leading-tight max-w-2xl">
-            Apartamentos de alto padrão <em className="italic text-gold-classic">prontos e na planta</em>.
-          </h2>
-        </div>
-        <p className="max-w-md text-forest-mid/80 leading-relaxed">
-          Opções selecionadas com alto potencial de valorização, localização privilegiada e acabamento premium para
-          moradia ou investimento.
-        </p>
-      </div>
-      <div className="reveal-up flex flex-wrap items-center gap-3 mb-10">
-        {NEIGHBORHOOD_FILTERS.map((filter) => (
-          <button
-            key={filter}
-            type="button"
-            onClick={() => setActiveFilter(filter)}
-            className={`px-5 py-2 text-xs uppercase tracking-[0.15em] font-medium rounded-full border transition-colors cursor-pointer ${
-              activeFilter === filter
-                ? "bg-forest-deep text-cream-foundation border-forest-deep"
-                : "border-forest-deep/25 text-forest-mid/70 hover:border-gold-classic hover:text-forest-deep"
-            }`}
-          >
-            {filter}
-          </button>
-        ))}
-      </div>
-      {FEATURED_PROPERTIES.length > 0 ? (
-        <CoverFlowCarousel
-          key={activeFilter}
-          sectionLabel=""
-          items={FEATURED_PROPERTIES.map((p) => ({
-            tag: `#${p.type}`,
-            titleLine1: p.name,
-            titleLine2: `– ${p.location}`,
-            desc: `${p.neighborhood} · ${p.area}m² · ${p.priceLabel}`,
-            img: p.images[0],
-            ctaText: "Ver Imóvel",
-            ctaUrl: `/imoveis/${p.code}`,
-          }))}
-        />
-      ) : (
-        <p className="text-center text-forest-mid/60 py-16">Nenhum imóvel em destaque nesta região no momento.</p>
-      )}
-      <div className="reveal-up mt-16 flex justify-center">
-        <Link
-          to="/imoveis"
-          className="inline-flex items-center gap-3 border border-forest-deep/40 px-8 py-4 text-xs uppercase tracking-[0.25em] hover:bg-forest-deep hover:text-cream-foundation transition-colors"
-        >
-          Ver todos os imóveis
-          <ArrowRight className="w-4 h-4" />
-        </Link>
-      </div>
-    </section>
-  );
 }
 
 function About() {

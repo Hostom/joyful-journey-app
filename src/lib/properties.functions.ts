@@ -33,13 +33,16 @@ function rowToProperty(row: Record<string, unknown>): Property {
 
   return {
     code: String(row.code),
+    videoUrl: typeof row.video_url === "string" && /^https:\/\//i.test(row.video_url) ? row.video_url : undefined,
+    purpose: row.purpose === "aluguel" ? "aluguel" : "venda",
+    status: typeof row.status === "string" ? row.status : undefined,
     name: String(row.name ?? ""),
     location: String(row.location ?? row.city ?? "") as PropertyLocation,
     neighborhood: String(row.neighborhood ?? row.bairro ?? ""),
     address,
     type: String(row.type ?? "") as PropertyType,
     price,
-    priceLabel: fmt(price),
+    priceLabel: row.purpose === "aluguel" && price > 0 ? fmt(price) + " / mês" : fmt(price),
     area: Number(row.area ?? row.area_total ?? 0),
     bedrooms: Number(row.bedrooms ?? 0),
     suites: Number(row.suites ?? 0),

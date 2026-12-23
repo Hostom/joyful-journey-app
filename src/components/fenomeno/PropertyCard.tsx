@@ -1,3 +1,4 @@
+import { usePropertyFavorites } from "@/hooks/use-property-favorites";
 import { Link } from "@tanstack/react-router";
 import type { Property } from "@/data/properties";
 import { memo, useEffect, useRef, useState } from "react";
@@ -12,7 +13,8 @@ export const PropertyCard = memo(function PropertyCard({
   onSelect?: (property: Property) => void;
 }) {
   const [imgIndex, setImgIndex] = useState(0);
-  const [isFav, setIsFav] = useState(false);
+  const { favorites, toggle } = usePropertyFavorites();
+  const isFav = favorites.includes(property.code);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -62,7 +64,7 @@ export const PropertyCard = memo(function PropertyCard({
   const handleToggleFav = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    setIsFav(!isFav);
+    toggle(property.code);
   };
 
   const handleImageClick = (e: React.MouseEvent) => {

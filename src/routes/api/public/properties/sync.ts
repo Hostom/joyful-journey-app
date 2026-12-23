@@ -18,6 +18,9 @@ const codeSchema = z
 
 const propertySchema = z.object({
   code: codeSchema,
+  videoUrl: z.string().url().regex(/^https:\/\//i).nullable().optional(),
+  purpose: z.enum(["venda", "aluguel"]).optional(),
+  status: z.string().trim().max(80).nullable().optional(),
   name: z.string().trim().min(1, "Campo 'name' obrigatório.").max(200),
   location: z.string().trim().min(1, "Campo 'location' obrigatório.").max(120),
   neighborhood: z.string().trim().max(160).optional().default(""),
@@ -243,6 +246,9 @@ export const Route = createFileRoute("/api/public/properties/sync")({
           .upsert(
             {
               code: p.code,
+              ...(p.videoUrl !== undefined && { video_url: p.videoUrl }),
+              ...(p.status !== undefined && { status: p.status }),
+              ...(p.purpose !== undefined && { purpose: p.purpose }),
               name: p.name,
               location: p.location,
               neighborhood: p.neighborhood,

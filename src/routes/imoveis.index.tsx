@@ -1,12 +1,13 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { lazy, Suspense, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { LOCATIONS, TYPES } from "@/data/properties";
-import type { PropertyLocation, PropertyType, Property } from "@/data/properties";
+import { matchesProperty, validatePropertySearch, type PropertySearch as Search } from "@/lib/property-search";
+import "@/home.css";
+import type { Property } from "@/data/properties";
 import { propertiesQueryOptions } from "@/lib/properties.functions";
 import { PropertyCard } from "@/components/fenomeno/PropertyCard";
-import { SidebarFilter } from "@/components/fenomeno/SidebarFilter";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { PropertySearchForm } from "@/components/fenomeno/PropertySearchForm";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Navbar } from "@/components/fenomeno/Navbar";
 import { Footer } from "@/components/fenomeno/Footer";
 import { X, SearchX, MessageSquare, SlidersHorizontal } from "lucide-react";
@@ -15,39 +16,9 @@ const PropertyDetailModal = lazy(() =>
   import("@/components/fenomeno/PropertyDetailModal").then((m) => ({ default: m.PropertyDetailModal })),
 );
 
-type Search = {
-  location?: PropertyLocation;
-  type?: PropertyType;
-  minPrice?: number;
-  maxPrice?: number;
-  bedrooms?: number;
-  suites?: number;
-  parking?: number;
-  condominio?: string;
-};
-
 export const Route = createFileRoute("/imoveis/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(propertiesQueryOptions),
-  validateSearch: (s: Record<string, unknown>): Search => {
-    const loc = s.location as string | undefined;
-    const typ = s.type as string | undefined;
-    const min = Number(s.minPrice);
-    const max = Number(s.maxPrice);
-    const bed = Number(s.bedrooms);
-    const sui = Number(s.suites);
-    const pak = Number(s.parking);
-    const cond = s.condominio as string | undefined;
-    return {
-      location: LOCATIONS.includes(loc as PropertyLocation) ? (loc as PropertyLocation) : undefined,
-      type: TYPES.includes(typ as PropertyType) ? (typ as PropertyType) : undefined,
-      minPrice: Number.isFinite(min) && min > 0 ? min : undefined,
-      maxPrice: Number.isFinite(max) && max > 0 ? max : undefined,
-      bedrooms: Number.isFinite(bed) && bed > 0 ? bed : undefined,
-      suites: Number.isFinite(sui) && sui > 0 ? sui : undefined,
-      parking: Number.isFinite(pak) && pak > 0 ? pak : undefined,
-      condominio: typeof cond === "string" && cond.trim() !== "" ? cond.trim() : undefined,
-    };
-  },
+  validateSearch: validatePropertySearch,
   head: () => ({
     meta: [
       { title: "Imóveis de Luxo em Balneário Camboriú | Fenômeno Imóveis" },
@@ -80,28 +51,9 @@ function ListingsPage() {
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
   const [selectedProperty, setSelectedProperty] = useState<Property | null>(null);
 
-  const filtered = properties.filter((p) => {
-    if (search.location && p.location !== search.location) return false;
-    if (search.type && p.type !== search.type) return false;
-    if (search.minPrice && p.price > 0 && p.price < search.minPrice) return false;
-    if (search.maxPrice && p.price > 0 && p.price > search.maxPrice) return false;
-    if (search.bedrooms && p.bedrooms < search.bedrooms) return false;
-    if (search.suites && p.suites < search.suites) return false;
-    if (search.parking && p.parking < search.parking) return false;
-    if (search.condominio && !p.name.toLowerCase().includes(search.condominio.toLowerCase())) return false;
-    return true;
-  });
-
+  const filtered = properties.filter(p => matchesProperty(p, search));
   const clear = () => navigate({ search: {} });
-  const hasFilters =
-    !!search.location ||
-    !!search.type ||
-    !!search.minPrice ||
-    !!search.maxPrice ||
-    !!search.bedrooms ||
-    !!search.suites ||
-    !!search.parking ||
-    !!search.condominio;
+  const hasFilters = Object.values(search).some(Boolean);
 
   const activeFilters: { label: string; key: keyof Search }[] = [];
   if (search.location) activeFilters.push({ label: search.location, key: "location" });
@@ -109,8 +61,14 @@ function ListingsPage() {
   if (search.bedrooms) activeFilters.push({ label: `${search.bedrooms}+ quartos`, key: "bedrooms" });
   if (search.suites) activeFilters.push({ label: `${search.suites}+ suítes`, key: "suites" });
   if (search.parking) activeFilters.push({ label: `${search.parking}+ vagas`, key: "parking" });
-  if (search.condominio) activeFilters.push({ label: `Condomínio: "${search.condominio}"`, key: "condominio" });
+  if (search.condominio) activeFilters.push({ label: `Busca: "${search.condominio}"`, key: "condominio" });
 
+  if (search.purpose) activeFilters.push({label:search.purpose==="aluguel"?"Alugar":"Comprar",key:"purpose"});
+  if (search.status) activeFilters.push({label:search.status,key:"status"});
+  if (search.features?.length) activeFilters.push({label:search.features.join(" · "),key:"features"});
+  if (search.description) activeFilters.push({label:search.description,key:"description"});
+  if (search.minPrice) activeFilters.push({label:"De R$ "+search.minPrice.toLocaleString("pt-BR"),key:"minPrice"});
+  if (search.maxPrice) activeFilters.push({label:"Até R$ "+search.maxPrice.toLocaleString("pt-BR"),key:"maxPrice"});
   const removeFilter = (key: keyof Search) => {
     navigate({
       search: (prev: Search) => {
@@ -169,11 +127,10 @@ function ListingsPage() {
         <section className="py-12 px-6 lg:px-12 max-w-[1600px] mx-auto z-10 relative">
           <div className="grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)] gap-10 items-start relative z-10">
             <aside className="hidden lg:flex sticky top-[100px] h-[calc(100vh-140px)] max-h-[780px] glass3d bg-transparent border border-gold-champagne/30 rounded-lg flex-col overflow-hidden">
-              <div className="overflow-y-auto p-6 h-full">
-                <SidebarFilter
-                  initialValues={search}
+              <div className="overflow-y-auto p-3 h-full">
+                <PropertySearchForm sidebar properties={properties} key={JSON.stringify(search)}
+                  initial={search}
                   onSubmit={(values) => navigate({ search: values })}
-                  onClear={clear}
                 />
               </div>
             </aside>
@@ -284,15 +241,12 @@ function ListingsPage() {
             side="left"
             className="w-[320px] glass3d bg-transparent border-none shadow-none border-r border-gold-champagne/30 p-0 flex flex-col overflow-hidden"
           >
-            <div className="overflow-y-auto p-6 h-full">
-              <SidebarFilter
-                initialValues={search}
+            <SheetTitle className="sr-only">Filtrar imóveis</SheetTitle>
+            <div className="overflow-y-auto p-3 h-full">
+              <PropertySearchForm sidebar properties={properties} key={JSON.stringify(search)}
+                initial={search}
                 onSubmit={(values) => {
                   navigate({ search: values });
-                  setIsMobileFilterOpen(false);
-                }}
-                onClear={() => {
-                  clear();
                   setIsMobileFilterOpen(false);
                 }}
               />

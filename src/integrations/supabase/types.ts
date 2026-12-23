@@ -21,6 +21,9 @@ export type Database = {
           code: string
           created_at: string
           description: string
+          video_url: string | null
+          purpose: string
+          status: string | null
           featured: boolean
           features: Json
           id: string
@@ -42,6 +45,9 @@ export type Database = {
           code: string
           created_at?: string
           description?: string
+          video_url?: string | null
+          purpose?: string
+          status?: string | null
           featured?: boolean
           features?: Json
           id?: string
@@ -63,6 +69,9 @@ export type Database = {
           code?: string
           created_at?: string
           description?: string
+          video_url?: string | null
+          purpose?: string
+          status?: string | null
           featured?: boolean
           features?: Json
           id?: string
