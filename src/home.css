@@ -648,3 +648,70 @@
 .inline-property-tour .tour-info {
   padding-bottom: 7rem;
 }
+
+.tour-film-social {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 4rem 1rem 1rem;
+}
+
+.tour-film-social > a {
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.tour-youtube,
+.tour-instagram {
+  display: block;
+  width: 100%;
+}
+
+.tour-youtube {
+  aspect-ratio: 16 / 9;
+  min-height: 200px;
+  border: 0;
+}
+
+.tour-instagram {
+  max-width: 28rem;
+}
+
+.tour-instagram .instagram-media {
+  width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+}
+
+@media (max-width: 767px) {
+  .property-tour .tour-layout-social {
+    overflow-y: auto;
+    padding: max(3.75rem, calc(env(safe-area-inset-top) + 2.75rem)) 0 1rem;
+  }
+
+  .tour-layout-social .tour-film-social {
+    height: auto;
+    padding: 0.75rem;
+  }
+
+  .tour-layout-social .tour-info {
+    position: static;
+    padding: 1rem;
+    background: none;
+    pointer-events: auto;
+  }
+
+  .tour-layout-social .tour-actions {
+    position: static;
+    flex-direction: row;
+    justify-content: center;
+    padding: 0.5rem;
+  }
+
+  .tour-layout-social .tour-close,
+  .tour-layout-social .tour-nav {
+    position: fixed;
+  }
+}

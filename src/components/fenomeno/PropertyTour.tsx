@@ -5,6 +5,9 @@ import { ChevronDown, ChevronUp, Heart, Send, X } from "lucide-react";
 import { WhatsAppIcon } from "./WhatsAppIcon";
 import type { Property } from "@/data/properties";
 import { usePropertyFavorites } from "@/hooks/use-property-favorites";
+import { normalizarLinkTourSocial } from "@/lib/tour-video-social";
+
+type SocialTour = NonNullable<ReturnType<typeof normalizarLinkTourSocial>>;
 
 export function PropertyTour({
   properties,
@@ -24,6 +27,7 @@ export function PropertyTour({
   const { favorites, toggle } = usePropertyFavorites();
   const index = properties.findIndex((p) => p.code === code);
   const p = properties[index];
+  const social = p?.videoUrl ? normalizarLinkTourSocial(p.videoUrl) : null;
   useEffect(() => {
     const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (!mobile) {
@@ -48,9 +52,9 @@ export function PropertyTour({
   if (!p) return null;
   const content = (
     <div
-      className="tour-layout"
+      className={social ? "tour-layout tour-layout-social" : "tour-layout"}
       onTouchStart={(e) => {
-        start.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        start.current = social ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY };
       }}
       onTouchCancel={() => {
         start.current = null;
@@ -66,6 +70,7 @@ export function PropertyTour({
       <TourContent
         key={p.code}
         p={p}
+        social={social}
         saved={favorites.includes(p.code)}
         toggle={() => toggle(p.code)}
       />
@@ -95,7 +100,7 @@ export function PropertyTour({
     </div>
   );
   function onKey(event: React.KeyboardEvent) {
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    if (!social && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
       event.preventDefault();
       move(event.key === "ArrowDown" ? 1 : -1);
     }
@@ -130,7 +135,17 @@ export function PropertyTour({
   );
 }
 
-function TourContent({ p, saved, toggle }: { p: Property; saved: boolean; toggle: () => void }) {
+function TourContent({
+  p,
+  social,
+  saved,
+  toggle,
+}: {
+  p: Property;
+  social: SocialTour | null;
+  saved: boolean;
+  toggle: () => void;
+}) {
   const [error, setError] = useState(false);
   const [shareState, setShareState] = useState<"copied" | "link" | null>(null);
   const url = new URL("/imoveis/" + encodeURIComponent(p.code), window.location.origin).href;
@@ -148,24 +163,28 @@ function TourContent({ p, saved, toggle }: { p: Property; saved: boolean; toggle
   }
   return (
     <>
-      <div className="tour-film">
-        <video
-          src={p.videoUrl}
-          poster={p.images[0]}
-          autoPlay
-          muted
-          playsInline
-          controls
-          preload="metadata"
-          aria-label={`Vídeo de ${p.name}`}
-          onError={() => setError(true)}
-        />
-        {error && (
-          <p role="status" className="tour-error">
-            Não foi possível reproduzir este vídeo.
-          </p>
-        )}
-      </div>
+      {social ? (
+        <SocialTourPlayer key={social.url} social={social} name={p.name} />
+      ) : (
+        <div className="tour-film">
+          <video
+            src={p.videoUrl}
+            poster={p.images[0]}
+            autoPlay
+            muted
+            playsInline
+            controls
+            preload="metadata"
+            aria-label={`Vídeo de ${p.name}`}
+            onError={() => setError(true)}
+          />
+          {error && (
+            <p role="status" className="tour-error">
+              Não foi possível reproduzir este vídeo.
+            </p>
+          )}
+        </div>
+      )}
       <div className="tour-info">
         <p>{[p.neighborhood, p.location].filter(Boolean).join(" · ")}</p>
         <h2>{p.name}</h2>
@@ -208,5 +227,60 @@ function TourContent({ p, saved, toggle }: { p: Property; saved: boolean; toggle
         </div>
       )}
     </>
+  );
+}
+
+function SocialTourPlayer({ social, name }: { social: SocialTour; name: string }) {
+  return (
+    <div className="tour-film tour-film-social">
+      {social.plataforma === "YouTube" ? (
+        <iframe
+          className="tour-youtube"
+          src={`https://www.youtube-nocookie.com/embed/${social.videoId}?playsinline=1`}
+          title={`Vídeo de ${name} no YouTube`}
+          referrerPolicy="strict-origin-when-cross-origin"
+          allow="encrypted-media; picture-in-picture; fullscreen"
+          allowFullScreen
+        />
+      ) : (
+        <InstagramTourEmbed url={social.url} />
+      )}
+      <a href={social.url} target="_blank" rel="noreferrer">
+        Abrir no {social.plataforma}
+      </a>
+    </div>
+  );
+}
+
+function InstagramTourEmbed({ url }: { url: string }) {
+  useEffect(() => {
+    const instagram = window as Window & { instgrm?: { Embeds?: { process: () => void } } };
+    const process = () => instagram.instgrm?.Embeds?.process();
+    if (instagram.instgrm?.Embeds) {
+      process();
+      return;
+    }
+
+    const src = "https://www.instagram.com/embed.js";
+    const existing = document.querySelector<HTMLScriptElement>(`script[src="${src}"]`);
+    const script = existing ?? document.createElement("script");
+    script.addEventListener("load", process);
+    if (!existing) {
+      script.src = src;
+      script.async = true;
+      script.addEventListener("error", () => script.remove(), { once: true });
+      document.head.appendChild(script);
+    }
+    return () => script.removeEventListener("load", process);
+  }, []);
+
+  return (
+    <div className="tour-instagram">
+      <blockquote
+        className="instagram-media"
+        data-instgrm-permalink={url}
+        data-instgrm-version="14"
+      />
+    </div>
   );
 }

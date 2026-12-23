@@ -184,4 +184,4 @@ Em caso de falha de conexão ou erro temporário do servidor (status HTTP `5xx` 
 
 ## Tours e filtros do catálogo
 
-No POST de sincronização, o CRM pode enviar `videoUrl` com a URL HTTPS direta de um vídeo reproduzível no navegador (MP4 ou WebM), `purpose` com `venda` ou `aluguel`, e `status` com o estágio do imóvel, como `Em construção`. Para locação, envie o preço mensal. Imóveis antigos são tratados como venda. Omita os campos para preservar os valores existentes ou envie `videoUrl: null` para remover um tour. Os atalhos de características usam o bairro e o array `features` do imóvel.
+No POST de sincronização, o CRM pode enviar `videoUrl` com uma URL HTTPS direta de um vídeo (MP4 ou WebM) ou um link do YouTube (incluindo Shorts) ou de uma publicação pública do Instagram (incluindo Reels) com incorporação permitida, `purpose` com `venda` ou `aluguel`, e `status` com o estágio do imóvel, como `Em construção`. Para locação, envie o preço mensal. Imóveis antigos são tratados como venda. Omita os campos para preservar os valores existentes ou envie `videoUrl: null` para remover um tour. Os atalhos de características usam o bairro e o array `features` do imóvel.
