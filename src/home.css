@@ -252,6 +252,9 @@
   gap: 1.4rem;
 }
 .inventory-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   background: white;
   border: 1px solid #dfe3d9;
   border-radius: 0.75rem;
@@ -259,13 +262,21 @@
 }
 .inventory-photo {
   position: relative;
+  flex: none;
+  overflow: hidden;
   background: #e8eadf;
   aspect-ratio: 1.62;
 }
-.inventory-photo > a,
-.inventory-photo img {
+.inventory-photo > a {
+  position: absolute;
+  inset: 0;
   display: grid;
   place-items: center;
+}
+.inventory-photo img {
+  position: absolute;
+  inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -297,7 +308,17 @@
   font-size: 0.85rem;
 }
 .inventory-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  overflow-wrap: anywhere;
   padding: 1.1rem;
+}
+.inventory-body h3 + p {
+  margin-top: auto;
+}
+.inventory-body > div {
+  flex-wrap: wrap;
 }
 .inventory-body p {
   font-size: 0.85rem;
