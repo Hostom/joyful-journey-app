@@ -371,13 +371,6 @@
   font-weight: 600;
 }
 .home-tours-empty { margin-top: .6rem; color: #526758; }
-.local-tour-preview { margin-top: 1rem; }
-.local-tour-preview summary { cursor: pointer; font-weight: 600; }
-.local-tour-inputs { display: grid; gap: .7rem; padding: 1rem 0; max-width: 30rem; }
-.local-tour-inputs label { display: grid; gap: .35rem; font-size: .9rem; }
-.local-tour-inputs select, .local-tour-inputs input { width: 100%; border: 1px solid #cbd3ca; border-radius: .5rem; padding: .5rem; background: white; }
-.local-tour-inputs p { font-size: .85rem; }
-.local-tour-inputs input::file-selector-button { margin-right: .5rem; cursor: pointer; font-weight: 600; }
 .home-tour-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));

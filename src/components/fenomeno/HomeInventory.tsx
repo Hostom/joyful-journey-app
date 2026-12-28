@@ -5,7 +5,6 @@ import type { Property } from "@/data/properties";
 import { usePropertyFavorites } from "@/hooks/use-property-favorites";
 import { normalizeText } from "@/lib/property-search";
 import { PropertyTour } from "./PropertyTour";
-import { LocalTourPreview } from "./LocalTourPreview";
 
 const PropertyDetailModal = lazy(() =>
   import("./PropertyDetailModal").then((module) => ({ default: module.PropertyDetailModal })),
@@ -156,7 +155,6 @@ export function HomeInventory({ properties }: { properties: Property[] }) {
               </button>
             ))}
           </div> : <p className="home-tours-empty">Ainda não há tours publicados para os imóveis do catálogo.</p>}
-          {!tours.length && <LocalTourPreview properties={ordered} />}
         </section>
     </section>
   );
