@@ -88,6 +88,7 @@ export function Navbar({ transparent = false }: NavbarProps) {
   const navLinks = [
     { label: "Início", to: "/", hash: undefined, active: isHome && !isListings },
     { label: "Imóveis", to: "/imoveis", hash: undefined, active: isListings },
+    { label: "Vídeos", to: "/", hash: "videos", active: false },
     { label: "Sobre", to: "/", hash: "about", active: false },
     { label: "Serviços", to: "/", hash: "services", active: false },
     { label: "Contato", to: "/", hash: "contact", active: false },

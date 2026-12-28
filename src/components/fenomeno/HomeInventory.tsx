@@ -5,6 +5,7 @@ import type { Property } from "@/data/properties";
 import { usePropertyFavorites } from "@/hooks/use-property-favorites";
 import { normalizeText } from "@/lib/property-search";
 import { PropertyTour } from "./PropertyTour";
+import { LocalTourPreview } from "./LocalTourPreview";
 
 const PropertyDetailModal = lazy(() =>
   import("./PropertyDetailModal").then((module) => ({ default: module.PropertyDetailModal })),
@@ -45,6 +46,7 @@ export function HomeInventory({ properties }: { properties: Property[] }) {
         <Link to="/imoveis">Ver catálogo completo →</Link>
       </div>
       <div className="inventory-filters">
+        <a className="inventory-videos" href="#videos"><Play size={14} aria-hidden="true" /> Vídeos</a>
         {["Todos", ...regions.filter((r) => ordered.some((p) => inRegion(p, r))), "Favoritos"].map(
           (label) => (
             <button
@@ -141,10 +143,9 @@ export function HomeInventory({ properties }: { properties: Property[] }) {
           Mostrar mais imóveis
         </button>
       )}
-      {tours.length > 0 && (
-        <section className="home-tours">
-          <h2>Visite em vídeo</h2>
-          <div>
+        <section className="home-tours" id="videos" aria-labelledby="home-videos-title">
+          <h2 id="home-videos-title">Visite em vídeo</h2>
+          {tours.length ? <div className="home-tour-grid">
             {tours.slice(0, 4).map((p) => (
               <button key={p.code} onClick={() => setTour(p.code)}>
                 {p.images[0] && <img src={p.images[0]} alt="" loading="lazy" />}
@@ -154,9 +155,9 @@ export function HomeInventory({ properties }: { properties: Property[] }) {
                 </span>
               </button>
             ))}
-          </div>
+          </div> : <p className="home-tours-empty">Ainda não há tours publicados para os imóveis do catálogo.</p>}
+          {!tours.length && <LocalTourPreview properties={ordered} />}
         </section>
-      )}
     </section>
   );
 }
