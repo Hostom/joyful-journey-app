@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { Link } from "@tanstack/react-router";
-import { ChevronDown, ChevronUp, Heart, Send, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, ChevronUp, Heart, Send, X } from "lucide-react";
 import { WhatsAppIcon } from "./WhatsAppIcon";
 import type { Property } from "@/data/properties";
 import { usePropertyFavorites } from "@/hooks/use-property-favorites";
@@ -12,125 +11,148 @@ type SocialTour = NonNullable<ReturnType<typeof normalizarLinkTourSocial>>;
 export function PropertyTour({
   properties,
   code,
-  onChange,
   onClose,
 }: {
   properties: Property[];
   code: string;
-  onChange: (code: string) => void;
   onClose: () => void;
 }) {
-  const mobile = useIsMobile();
-  const inline = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const start = useRef<{ x: number; y: number } | null>(null);
+  const feed = useRef<HTMLDivElement>(null);
+  const settleTimer = useRef<number | undefined>(undefined);
   const { favorites, toggle } = usePropertyFavorites();
-  const index = properties.findIndex((p) => p.code === code);
-  const p = properties[index];
-  const social = p?.videoUrl ? normalizarLinkTourSocial(p.videoUrl) : null;
+  // Start at the chosen listing and keep every other tour available below it.
+  const start = properties.findIndex((p) => p.code === code);
+  const tours = [...properties.slice(start), ...properties.slice(0, start)];
+  const [index, setIndex] = useState(0);
+  const active = Math.min(index, tours.length - 1);
+  const next = tours[active + 1];
+
   useEffect(() => {
-    const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    if (!mobile) {
-      inline.current?.focus({ preventScroll: true });
-      inline.current?.scrollIntoView({ block: "center" });
-      return () => trigger?.focus({ preventScroll: true });
-    }
     const el = dialog.current;
     if (!el) return;
     const original = document.body.style.overflow;
     el.showModal();
     document.body.style.overflow = "hidden";
     return () => {
+      window.clearTimeout(settleTimer.current);
       el.close();
       document.body.style.overflow = original;
     };
-  }, [mobile]);
-  function move(by: number) {
-    const next = properties[index + by];
-    if (next) onChange(next.code);
-  }
-  if (!p) return null;
-  const content = (
-    <div
-      className={social ? "tour-layout tour-layout-social" : "tour-layout"}
-      onTouchStart={(e) => {
-        start.current = social ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY };
-      }}
-      onTouchCancel={() => {
-        start.current = null;
-      }}
-      onTouchEnd={(e) => {
-        if (!start.current) return;
-        const dx = e.changedTouches[0].clientX - start.current.x,
-          dy = e.changedTouches[0].clientY - start.current.y;
-        start.current = null;
-        if (Math.abs(dy) > 55 && Math.abs(dy) > Math.abs(dx) * 1.5) move(dy < 0 ? 1 : -1);
-      }}
-    >
-      <TourContent
-        key={p.code}
-        p={p}
-        social={social}
-        saved={favorites.includes(p.code)}
-        toggle={() => toggle(p.code)}
-      />
-      <button className="tour-close tour-round" aria-label="Fechar tour" onClick={onClose}>
-        <X />
-      </button>
-      {properties.length > 1 && (
-        <div className="tour-nav">
-          <button
-            className="tour-round"
-            disabled={index <= 0}
-            aria-label="Tour anterior"
-            onClick={() => move(-1)}
-          >
-            <ChevronUp />
-          </button>
-          <button
-            className="tour-round"
-            disabled={index === properties.length - 1}
-            aria-label="Próximo tour"
-            onClick={() => move(1)}
-          >
-            <ChevronDown />
-          </button>
-        </div>
-      )}
-    </div>
-  );
-  function onKey(event: React.KeyboardEvent) {
-    if (!social && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
-      event.preventDefault();
-      move(event.key === "ArrowDown" ? 1 : -1);
+  }, []);
+
+  function settle() {
+    window.clearTimeout(settleTimer.current);
+    const list = feed.current;
+    if (!list?.clientHeight) return;
+    const position = list.scrollTop / list.clientHeight;
+    const nearest = Math.max(0, Math.min(tours.length - 1, Math.round(position)));
+    // Some touch browsers stop between snap points after a gesture inside an iframe.
+    if (Math.abs(position - nearest) > 0.005) {
+      move(nearest - active);
+      return;
     }
-    if (!mobile && event.key === "Escape") onClose();
+    if (nearest === active) return;
+    if (list.contains(document.activeElement)) list.focus({ preventScroll: true });
+    setIndex(nearest);
   }
-  if (!mobile)
-    return (
-      <div
-        role="region"
-        tabIndex={-1}
-        ref={inline}
-        className="inline-property-tour"
-        aria-label={`Tour de ${p.name}`}
-        onKeyDown={onKey}
-      >
-        {content}
-      </div>
-    );
+
+  function move(by: number) {
+    const list = feed.current;
+    if (!list || !tours[active + by]) return;
+    window.clearTimeout(settleTimer.current);
+    list.scrollTo({
+      top: (active + by) * list.clientHeight,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
+  }
+
+  function onKey(event: React.KeyboardEvent) {
+    if (event.target instanceof HTMLVideoElement || event.target instanceof HTMLInputElement)
+      return;
+    if (event.key === "ArrowDown" || event.key === "PageDown") {
+      event.preventDefault();
+      move(1);
+    } else if (event.key === "ArrowUp" || event.key === "PageUp") {
+      event.preventDefault();
+      move(-1);
+    }
+  }
+
   return (
     <dialog
       ref={dialog}
       className="property-tour"
-      aria-label={`Tour de ${p.name}`}
+      aria-label="Tours em vídeo"
       onCancel={(e) => {
         e.preventDefault();
         onClose();
       }}
       onKeyDown={onKey}
     >
-      {content}
+      <div className="tour-bar">
+        <button className="tour-round" aria-label="Fechar tour" onClick={onClose}>
+          <X />
+        </button>
+        <span aria-live="polite" aria-atomic="true">
+          <span className="sr-only">{tours[active].name} · </span>
+          Tour {active + 1} de {tours.length}
+        </span>
+        {tours.length > 1 && (
+          <div className="tour-nav">
+            <button
+              className="tour-round"
+              disabled={active === 0}
+              aria-label="Tour anterior"
+              onClick={() => move(-1)}
+            >
+              <ChevronUp />
+            </button>
+            <button
+              className="tour-round"
+              disabled={!next}
+              aria-label="Próximo tour"
+              onClick={() => move(1)}
+            >
+              <ChevronDown />
+            </button>
+          </div>
+        )}
+      </div>
+      <div
+        ref={feed}
+        className="tour-feed"
+        tabIndex={-1}
+        onScrollEnd={settle}
+        onScroll={() => {
+          // Keep the current iframe mounted until the swipe has finished.
+          window.clearTimeout(settleTimer.current);
+          settleTimer.current = window.setTimeout(settle, 350);
+        }}
+      >
+        {tours.map((p, i) => (
+          <article key={p.code} className="tour-slide" aria-hidden={i !== active}>
+            {Math.abs(i - active) <= 1 && p.images[0] && (
+              <img className="tour-backdrop" src={p.images[0]} alt="" />
+            )}
+            {Math.abs(i - active) === 1 && p.images[0] && (
+              <img className="tour-preview" src={p.images[0]} alt="" />
+            )}
+            {i === active && (
+              <TourContent
+                p={p}
+                social={p.videoUrl ? normalizarLinkTourSocial(p.videoUrl) : null}
+                saved={favorites.includes(p.code)}
+                toggle={() => toggle(p.code)}
+                next={next}
+                onNext={() => move(1)}
+              />
+            )}
+          </article>
+        ))}
+      </div>
     </dialog>
   );
 }
@@ -140,7 +162,11 @@ function TourContent({
   social,
   saved,
   toggle,
+  next,
+  onNext,
 }: {
+  next?: Property;
+  onNext: () => void;
   p: Property;
   social: SocialTour | null;
   saved: boolean;
@@ -162,7 +188,7 @@ function TourContent({
     }
   }
   return (
-    <>
+    <div className={social ? "tour-layout tour-layout-social" : "tour-layout"}>
       {social ? (
         <SocialTourPlayer key={social.url} social={social} name={p.name} />
       ) : (
@@ -172,6 +198,7 @@ function TourContent({
             poster={p.images[0]}
             autoPlay
             muted
+            loop
             playsInline
             controls
             preload="metadata"
@@ -185,34 +212,53 @@ function TourContent({
           )}
         </div>
       )}
-      <div className="tour-info">
-        <p>{[p.neighborhood, p.location].filter(Boolean).join(" · ")}</p>
-        <h2>{p.name}</h2>
-        <p>
-          {p.area} m² · {p.suites} suítes · {p.parking} vagas
-        </p>
-        <strong>{p.priceLabel}</strong>
-        <Link to="/imoveis/$code" params={{ code: p.code }}>
-          Ver imóvel →
-        </Link>
-      </div>
-      <div className="tour-actions">
-        <button aria-pressed={saved} onClick={toggle}>
-          <Heart fill={saved ? "currentColor" : "none"} />
-          {saved ? "Salvo" : "Favoritar"}
-        </button>
-        <a
-          href={`https://wa.me/5547999837494?text=${encodeURIComponent("Olá! Tenho interesse no imóvel " + p.name + " (IM" + p.code + "). " + url)}`}
-          target="_blank"
-          rel="noreferrer"
-        >
-          <WhatsAppIcon />
-          WhatsApp
-        </a>
-        <button onClick={share}>
-          <Send />
-          Compartilhar
-        </button>
+      <div className="tour-panel">
+        <div className="tour-info">
+          <p>{[p.neighborhood, p.location].filter(Boolean).join(" · ")}</p>
+          <h2>{p.name}</h2>
+          <p>
+            {p.area} m² · {p.suites} suítes · {p.parking} vagas
+          </p>
+          <div className="tour-offer">
+            <strong>{p.priceLabel}</strong>
+            <Link to="/imoveis/$code" params={{ code: p.code }}>
+              Ver imóvel →
+            </Link>
+          </div>
+        </div>
+        <div className="tour-actions">
+          <button aria-pressed={saved} onClick={toggle}>
+            <Heart fill={saved ? "currentColor" : "none"} />
+            {saved ? "Salvo" : "Favoritar"}
+          </button>
+          <a
+            href={`https://wa.me/5547999837494?text=${encodeURIComponent("Olá! Tenho interesse no imóvel " + p.name + " (IM" + p.code + "). " + url)}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <WhatsAppIcon />
+            WhatsApp
+          </a>
+          <button onClick={share}>
+            <Send />
+            Compartilhar
+          </button>
+        </div>
+        {social && (
+          <a className="tour-source" href={social.url} target="_blank" rel="noreferrer">
+            Abrir no {social.plataforma} <ArrowUpRight size={15} />
+          </a>
+        )}
+        {next && (
+          <button className="tour-next" onClick={onNext}>
+            {next.images[0] && <img src={next.images[0]} alt="" />}
+            <span>
+              <small>A seguir</small>
+              {next.name}
+            </span>
+            <ChevronDown />
+          </button>
+        )}
       </div>
       {shareState && (
         <div className="tour-feedback" role="status">
@@ -226,7 +272,7 @@ function TourContent({
           )}
         </div>
       )}
-    </>
+    </div>
   );
 }
 
@@ -245,14 +291,43 @@ function SocialTourPlayer({ social, name }: { social: SocialTour; name: string }
       ) : (
         <InstagramTourEmbed url={social.url} />
       )}
-      <a href={social.url} target="_blank" rel="noreferrer">
-        Abrir no {social.plataforma}
-      </a>
     </div>
   );
 }
 
 function InstagramTourEmbed({ url }: { url: string }) {
+  const embed = useRef<HTMLDivElement>(null);
+  const viewport = useRef<HTMLDivElement>(null);
+  const [available, setAvailable] = useState(0);
+  const [frame, setFrame] = useState<{ height: number; top: number } | null>(null);
+  const [showPost, setShowPost] = useState(false);
+
+  useEffect(() => {
+    const el = embed.current;
+    const container = viewport.current;
+    if (!el || !container || !window.ResizeObserver) return;
+    // Only frame the known 4:5 Reel player. Other embed layouts must remain usable in full.
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const { width, height } = entry.contentRect;
+        if (entry.target === container) {
+          setAvailable(height);
+          continue;
+        }
+        const mediaHeight = width * 1.25;
+        const chrome = height - mediaHeight;
+        setFrame(
+          chrome >= 185 && chrome <= 220
+            ? { height: Math.floor(mediaHeight) - 6, top: Math.round(chrome * 0.27) + 2 }
+            : null,
+        );
+      }
+    });
+    observer.observe(el);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [url]);
+
   useEffect(() => {
     const instagram = window as Window & { instgrm?: { Embeds?: { process: () => void } } };
     const process = () => instagram.instgrm?.Embeds?.process();
@@ -274,13 +349,32 @@ function InstagramTourEmbed({ url }: { url: string }) {
     return () => script.removeEventListener("load", process);
   }, []);
 
+  const focused = frame && !showPost;
+  const scale = focused && available ? Math.min(1, available / frame.height) : 1;
   return (
     <div className="tour-instagram">
-      <blockquote
-        className="instagram-media"
-        data-instgrm-permalink={url}
-        data-instgrm-version="14"
-      />
+      <div
+        ref={viewport}
+        className={focused ? "tour-post-window tour-post-focused" : "tour-post-window"}
+        style={focused ? { height: frame.height } : undefined}
+      >
+        <div
+          ref={embed}
+          className="tour-post"
+          style={focused ? { transform: `scale(${scale}) translateY(-${frame.top}px)` } : undefined}
+        >
+          <blockquote
+            className="instagram-media"
+            data-instgrm-permalink={url}
+            data-instgrm-version="14"
+          />
+        </div>
+      </div>
+      {frame && (
+        <button className="tour-post-toggle" onClick={() => setShowPost(!showPost)}>
+          {showPost ? "Focar no vídeo" : "Ver publicação completa"}
+        </button>
+      )}
     </div>
   );
 }

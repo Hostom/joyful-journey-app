@@ -62,12 +62,7 @@ export function HomeInventory({ properties }: { properties: Property[] }) {
         )}
       </div>
       {tour && tours.some((p) => p.code === tour) && (
-        <PropertyTour
-          properties={tours}
-          code={tour}
-          onChange={setTour}
-          onClose={() => setTour(null)}
-        />
+        <PropertyTour properties={tours} code={tour} onClose={() => setTour(null)} />
       )}
       <div className="inventory-grid">
         {visible.slice(0, limit).map((p) => (
