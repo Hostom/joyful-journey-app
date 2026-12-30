@@ -11,15 +11,15 @@ export function PropertyGallery({
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const scrollerRef = useRef<HTMLDivElement>(null);
-  const wrapRef = useRef<HTMLDivElement>(null);
+  const thumbsRef = useRef<HTMLDivElement>(null);
 
   const hasImages = images.length > 0;
+  const thumbnailCount = Math.min(5, images.length);
 
   const scrollToIndex = (i: number) => {
     const el = scrollerRef.current;
     if (!el) return;
-    const child = el.children[i] as HTMLElement | undefined;
-    if (child) el.scrollTo({ left: child.offsetLeft, behavior: "smooth" });
+    el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
   };
 
   const goPrev = () => {
@@ -37,13 +37,14 @@ export function PropertyGallery({
 
   const handleScroll = () => {
     const el = scrollerRef.current;
-    if (!el) return;
+    if (!el?.clientWidth) return;
     const slideWidth = el.clientWidth;
-    const i = Math.round(el.scrollLeft / slideWidth);
+    const i = Math.max(0, Math.min(images.length - 1, Math.round(el.scrollLeft / slideWidth)));
     if (i !== index) setIndex(i);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.target !== e.currentTarget || lightboxOpen) return;
     if (e.key === "ArrowRight") {
       e.preventDefault();
       goNext();
@@ -58,6 +59,14 @@ export function PropertyGallery({
       }
     }
   };
+
+  useEffect(() => {
+    const row = thumbsRef.current;
+    const thumb = row?.children[index] as HTMLElement | undefined;
+    if (row && thumb && row.scrollWidth > row.clientWidth) {
+      row.scrollLeft = thumb.offsetLeft - (row.clientWidth - thumb.clientWidth) / 2;
+    }
+  }, [index]);
 
   useEffect(() => {
     if (!lightboxOpen) return;
@@ -83,7 +92,6 @@ export function PropertyGallery({
   return (
     <>
       <div
-        ref={wrapRef}
         role="region"
         aria-label={`Galeria de fotos: ${alt}`}
         tabIndex={0}
@@ -93,7 +101,7 @@ export function PropertyGallery({
         <div
           ref={scrollerRef}
           onScroll={handleScroll}
-          className="flex overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar aspect-[16/10] rounded"
+          className="flex overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar aspect-[16/10] rounded-lg bg-cream-stone"
         >
           {images.map((src, i) => (
             <div
@@ -133,22 +141,28 @@ export function PropertyGallery({
             >
               <span className="material-symbols-outlined text-lg">chevron_right</span>
             </button>
-            <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5">
-              {images.map((_, i) => (
-                <span
-                  key={i}
-                  className={`h-1.5 rounded-full transition-all ${
-                    i === index ? "w-5 bg-gold-classic" : "w-1.5 bg-cream-foundation/50"
-                  }`}
-                />
-              ))}
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setLightboxIndex(index);
+                setLightboxOpen(true);
+              }}
+              aria-label={`Ampliar foto ${index + 1} de ${images.length}`}
+              className="absolute bottom-3 right-3 flex items-center gap-2 bg-forest-deep/85 rounded-md text-white px-3 py-2 text-sm tabular-nums cursor-zoom-in"
+            >
+              <span className="material-symbols-outlined" aria-hidden="true">fullscreen</span>
+              {index + 1} / {images.length}
+            </button>
           </>
         )}
       </div>
 
       {images.length > 1 && (
-        <div className="grid grid-cols-6 gap-2 mt-2">
+        <div
+          ref={thumbsRef}
+          className="relative grid grid-flow-col gap-2 mt-2 overflow-x-auto no-scrollbar"
+          style={{ gridAutoColumns: `calc((100% - ${(thumbnailCount - 1) * 0.5}rem) / ${thumbnailCount})` }}
+        >
           {images.map((src, i) => (
             <button
               key={`${src}-thumb-${i}`}
@@ -157,9 +171,10 @@ export function PropertyGallery({
                 setIndex(i);
                 scrollToIndex(i);
               }}
-              className={`relative aspect-[4/3] overflow-hidden rounded ${
+              aria-current={i === index}
+              className={`relative aspect-[16/9] overflow-hidden rounded-md cursor-pointer focus-visible:-outline-offset-2 ${
                 i === index
-                  ? "ring-2 ring-gold-classic"
+                  ? "after:absolute after:inset-0 after:rounded-md after:border-2 after:border-gold-classic"
                   : "opacity-70 hover:opacity-100"
               } transition-all`}
             >

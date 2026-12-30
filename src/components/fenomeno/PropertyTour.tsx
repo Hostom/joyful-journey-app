@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { PropertyLink } from "./PropertyLink";
+import { propertyPath } from "@/lib/property-link";
 import { ArrowUpRight, ChevronDown, ChevronUp, Heart, Send, X } from "lucide-react";
 import { WhatsAppIcon } from "./WhatsAppIcon";
 import type { Property } from "@/data/properties";
@@ -12,10 +13,12 @@ export function PropertyTour({
   properties,
   code,
   onClose,
+  onSelect,
 }: {
   properties: Property[];
   code: string;
   onClose: () => void;
+  onSelect: (property: Property) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const feed = useRef<HTMLDivElement>(null);
@@ -143,6 +146,7 @@ export function PropertyTour({
             {i === active && (
               <TourContent
                 p={p}
+                onSelect={onSelect}
                 social={p.videoUrl ? normalizarLinkTourSocial(p.videoUrl) : null}
                 saved={favorites.includes(p.code)}
                 toggle={() => toggle(p.code)}
@@ -159,6 +163,7 @@ export function PropertyTour({
 
 function TourContent({
   p,
+  onSelect,
   social,
   saved,
   toggle,
@@ -168,13 +173,14 @@ function TourContent({
   next?: Property;
   onNext: () => void;
   p: Property;
+  onSelect: (property: Property) => void;
   social: SocialTour | null;
   saved: boolean;
   toggle: () => void;
 }) {
   const [error, setError] = useState(false);
   const [shareState, setShareState] = useState<"copied" | "link" | null>(null);
-  const url = new URL("/imoveis/" + encodeURIComponent(p.code), window.location.origin).href;
+  const url = new URL(propertyPath(p.code), window.location.origin).href;
   async function share() {
     try {
       if (navigator.share) {
@@ -221,9 +227,9 @@ function TourContent({
           </p>
           <div className="tour-offer">
             <strong>{p.priceLabel}</strong>
-            <Link to="/imoveis/$code" params={{ code: p.code }}>
+            <PropertyLink code={p.code} onPreview={() => onSelect(p)}>
               Ver imóvel →
-            </Link>
+            </PropertyLink>
           </div>
         </div>
         <div className="tour-actions">

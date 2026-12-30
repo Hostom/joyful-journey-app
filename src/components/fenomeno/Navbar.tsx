@@ -83,7 +83,7 @@ export function Navbar({ transparent = false }: NavbarProps) {
   }, [mobileOpen]);
 
   const isHome = matches.some((m) => m.fullPath === "/");
-  const isListings = matches.some((m) => m.fullPath === "/imoveis/");
+  const isListings = matches.some((m) => m.fullPath === "/imoveis/" || m.fullPath === "/imoveis/$code");
 
   const navLinks = [
     { label: "Início", to: "/", hash: undefined, active: isHome && !isListings },

@@ -1,33 +1,23 @@
 import { usePropertyFavorites } from "@/hooks/use-property-favorites";
-import { Link } from "@tanstack/react-router";
+import { usePropertyPreview } from "@/hooks/use-property-preview";
+import { PropertyLink } from "./PropertyLink";
 import type { Property } from "@/data/properties";
 import { memo, useEffect, useRef, useState } from "react";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Heart, ChevronLeft, ChevronRight, MapPin, Ruler, Bed, Car } from "lucide-react";
 
-export const PropertyCard = memo(function PropertyCard({
-  property,
-  onSelect,
-}: {
-  property: Property;
-  onSelect?: (property: Property) => void;
-}) {
+export const PropertyCard = memo(function PropertyCard({ property }: { property: Property }) {
+  const { openPreview, modal } = usePropertyPreview();
   const [imgIndex, setImgIndex] = useState(0);
   const { favorites, toggle } = usePropertyFavorites();
   const isFav = favorites.includes(property.code);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
-  const scrollerRef = useRef<HTMLDivElement>(null);
+  const scrollerRef = useRef<HTMLAnchorElement>(null);
   const [browsing, setBrowsing] = useState(false);
 
   const hasImages = property.images.length > 0;
   const total = property.images.length;
-
-  // When onSelect is provided (modal mode), we use a button/div wrapper so that
-  // touch events on mobile don't trigger Link navigation before onClick fires.
-  const handleCardClick = () => {
-    if (onSelect) onSelect(property);
-  };
 
   const scrollToIndex = (i: number) => {
     const el = scrollerRef.current;
@@ -49,27 +39,7 @@ export const PropertyCard = memo(function PropertyCard({
     scrollToIndex(next);
   };
 
-  const handlePrevImage = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    goPrev();
-  };
-
-  const handleNextImage = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    goNext();
-  };
-
-  const handleToggleFav = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    toggle(property.code);
-  };
-
-  const handleImageClick = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
+  const handleImageClick = () => {
     setLightboxIndex(imgIndex);
     setLightboxOpen(true);
   };
@@ -92,11 +62,6 @@ export const PropertyCard = memo(function PropertyCard({
       e.preventDefault();
       e.stopPropagation();
       goNext();
-    } else if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      e.stopPropagation();
-      setLightboxIndex(imgIndex);
-      setLightboxOpen(true);
     }
   };
 
@@ -115,28 +80,21 @@ export const PropertyCard = memo(function PropertyCard({
 
   const propertyCode = `IM${property.code}`;
 
-  const wrapperClass = "group block h-full min-w-0 text-left";
-
-  const handleCardKeyDown = (e: React.KeyboardEvent) => {
-    if (e.target !== e.currentTarget) return;
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      handleCardClick();
-    }
-  };
-
-  const cardInner = (
-      <div className="h-full flex flex-col bg-white rounded-2xl overflow-hidden shadow-md hover:shadow-2xl transition-all duration-400 border border-cream-stone/60 hover:border-gold-classic/40 hover:-translate-y-1">
+  return (
+    <>
+      <div className="group min-w-0 text-left h-full flex flex-col bg-white rounded-2xl overflow-hidden shadow-md hover:shadow-2xl transition-all duration-400 border border-cream-stone/60 hover:border-gold-classic/40 hover:-translate-y-1">
         {/* Image wrapper */}
         <div
           className="relative overflow-hidden aspect-[4/3] lg:aspect-[16/11] w-full bg-cream-stone/30 outline-none"
-          tabIndex={0}
           onKeyDown={handleKeyDown}
           role="region"
           aria-label={`Fotos de ${property.name}. Use as setas do teclado para navegar.`}
         >
           {hasImages ? (
-            <div
+            <PropertyLink
+              code={property.code}
+              aria-label={`Ampliar fotos de ${property.name}`}
+              onPreview={handleImageClick}
               ref={scrollerRef}
               onScroll={handleScroll}
               className="flex h-full w-full overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar"
@@ -151,7 +109,6 @@ export const PropertyCard = memo(function PropertyCard({
                     <img
                       src={src}
                       alt={`${property.name} — foto ${i + 1}`}
-                      onClick={i === imgIndex ? handleImageClick : undefined}
                       loading="lazy"
                       decoding="async"
                       className={`w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 ${
@@ -161,24 +118,29 @@ export const PropertyCard = memo(function PropertyCard({
                   )}
                 </div>
               ))}
-            </div>
+            </PropertyLink>
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-forest-mid/70 text-xs font-sans">
+            <PropertyLink
+              code={property.code}
+              aria-label={`Ver imóvel: ${property.name}`}
+              onPreview={(trigger) => openPreview(property, trigger)}
+              className="w-full h-full flex items-center justify-center text-forest-mid/70 text-xs font-sans"
+            >
               Sem fotos
-            </div>
+            </PropertyLink>
           )}
 
           <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/20 to-transparent pointer-events-none" />
 
           {/* Tag */}
-          <div className="absolute top-4 left-4 bg-forest-deep/90 text-cream-foundation px-3.5 py-1.5 rounded-md text-[10px] uppercase tracking-[0.15em] font-bold font-sans z-10 backdrop-blur-sm">
+          <div className="pointer-events-none absolute top-4 left-4 bg-forest-deep/90 text-cream-foundation px-3.5 py-1.5 rounded-md text-[10px] uppercase tracking-[0.15em] font-bold font-sans z-10 backdrop-blur-sm">
             {property.type}
           </div>
 
           {/* Heart button */}
           <button
             type="button"
-            onClick={handleToggleFav}
+            onClick={() => toggle(property.code)}
             className="absolute top-3 right-3 w-11 h-11 rounded-full bg-white/90 hover:bg-white shadow-md flex items-center justify-center text-forest-deep transition-all duration-200 z-10 cursor-pointer hover:scale-110"
             aria-label="Adicionar aos favoritos"
           >
@@ -190,7 +152,7 @@ export const PropertyCard = memo(function PropertyCard({
             <>
               <button
                 type="button"
-                onClick={handlePrevImage}
+                onClick={goPrev}
                 className="absolute left-2 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/80 hover:bg-white text-forest-deep shadow-lg flex items-center justify-center opacity-100 lg:opacity-0 lg:group-hover:opacity-100 focus-visible:opacity-100 transition-all duration-300 z-10 cursor-pointer hover:scale-110"
                 aria-label="Imagem anterior"
               >
@@ -198,7 +160,7 @@ export const PropertyCard = memo(function PropertyCard({
               </button>
               <button
                 type="button"
-                onClick={handleNextImage}
+                onClick={goNext}
                 className="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/80 hover:bg-white text-forest-deep shadow-lg flex items-center justify-center opacity-100 lg:opacity-0 lg:group-hover:opacity-100 focus-visible:opacity-100 transition-all duration-300 z-10 cursor-pointer hover:scale-110"
                 aria-label="Próxima imagem"
               >
@@ -209,7 +171,7 @@ export const PropertyCard = memo(function PropertyCard({
 
           {/* Image dots */}
           {total > 1 && (
-            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 z-10 bg-black/30 px-3 py-1.5 rounded-full backdrop-blur-sm">
+            <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 z-10 bg-black/30 px-3 py-1.5 rounded-full backdrop-blur-sm">
               {total > 8 ? (
                 <span className="text-xs text-white tabular-nums">{imgIndex + 1} / {total}</span>
               ) : (
@@ -227,7 +189,11 @@ export const PropertyCard = memo(function PropertyCard({
         </div>
 
         {/* Content details */}
-        <div className="flex-1 flex flex-col justify-between p-5 lg:p-6">
+        <PropertyLink
+          code={property.code}
+          onPreview={(trigger) => openPreview(property, trigger)}
+          className="flex-1 flex flex-col justify-between p-5 lg:p-6 focus-visible:-outline-offset-3"
+        >
           <div>
             <div className="flex items-center gap-1.5 mb-2">
               <MapPin className="w-3.5 h-3.5 text-gold-classic shrink-0" />
@@ -267,43 +233,21 @@ export const PropertyCard = memo(function PropertyCard({
                 {property.priceLabel}
               </span>
             </div>
-            <button
-              type="button"
-              className="bg-forest-deep hover:bg-gold-classic text-cream-foundation hover:text-forest-deep font-sans font-bold grow px-3 py-3 rounded-lg text-[11px] uppercase tracking-[0.12em] transition-all duration-300 shrink-0 cursor-pointer shadow-sm hover:shadow-md"
+            <span
+              className="text-center bg-forest-deep hover:bg-gold-classic text-cream-foundation hover:text-forest-deep font-sans font-bold grow px-3 py-3 rounded-lg text-[11px] uppercase tracking-[0.12em] transition-all duration-300 shrink-0 cursor-pointer shadow-sm hover:shadow-md"
             >
               Ver Detalhes
-            </button>
+            </span>
           </div>
-        </div>
+        </PropertyLink>
       </div>
-  );
-
-  return (
-    <>
-    {onSelect ? (
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={handleCardClick}
-        onKeyDown={handleCardKeyDown}
-        className={`${wrapperClass} cursor-pointer`}
-      >
-        {cardInner}
-      </div>
-    ) : (
-      <Link
-        to="/imoveis/$code"
-        params={{ code: property.code }}
-        className={wrapperClass}
-      >
-        {cardInner}
-      </Link>
-    )}
+      {modal}
 
     {/* Lightbox */}
     {lightboxOpen && (
       <Dialog open onOpenChange={setLightboxOpen}>
       <DialogContent className="bg-black/95 border-none shadow-none max-w-[96vw] lg:max-w-[90vw] max-h-[92vh] p-0 focus:outline-none">
+        <DialogTitle className="sr-only">Fotos de {property.name}</DialogTitle>
         <div className="relative w-full h-[88vh] flex items-center justify-center">
           {hasImages && (
             <img

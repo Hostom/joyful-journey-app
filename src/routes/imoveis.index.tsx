@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { lazy, Suspense, useState } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { matchesProperty, validatePropertySearch, type PropertySearch as Search } from "@/lib/property-search";
 import "@/home.css";
@@ -11,10 +11,6 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Navbar } from "@/components/fenomeno/Navbar";
 import { Footer } from "@/components/fenomeno/Footer";
 import { X, SearchX, MessageSquare, SlidersHorizontal } from "lucide-react";
-
-const PropertyDetailModal = lazy(() =>
-  import("@/components/fenomeno/PropertyDetailModal").then((m) => ({ default: m.PropertyDetailModal })),
-);
 
 export const Route = createFileRoute("/imoveis/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(propertiesQueryOptions),
@@ -49,7 +45,6 @@ function ListingsPage() {
     initialData: Route.useLoaderData(),
   });
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
-  const [selectedProperty, setSelectedProperty] = useState<Property | null>(null);
 
   const filtered = properties.filter(p => matchesProperty(p, search));
   const clear = () => navigate({ search: {} });
@@ -196,7 +191,7 @@ function ListingsPage() {
                   </button>
                 </div>
               ) : (
-                <PropertyResults key={JSON.stringify(search)} properties={filtered} onSelect={setSelectedProperty} />
+                <PropertyResults key={JSON.stringify(search)} properties={filtered} />
               )}
 
               <div className="mt-16 bg-forest-deep text-cream-foundation rounded-2xl p-8 md:p-12 relative overflow-hidden border border-gold-champagne/30 shadow-2xl flex flex-col md:flex-row items-center justify-between gap-8">
@@ -253,17 +248,6 @@ function ListingsPage() {
             </div>
           </SheetContent>
         </Sheet>
-        {selectedProperty && (
-          <Suspense
-            fallback={
-              <div role="status" className="fixed inset-0 z-50 grid place-items-center bg-forest-deep/80 text-white">
-                Carregando imóvel…
-              </div>
-            }
-          >
-            <PropertyDetailModal property={selectedProperty} isOpen onClose={() => setSelectedProperty(null)} />
-          </Suspense>
-        )}
       </div>
       <Footer />
     </div>
@@ -272,20 +256,14 @@ function ListingsPage() {
 
 const PAGE_SIZE = 6;
 
-function PropertyResults({
-  properties,
-  onSelect,
-}: {
-  properties: Property[];
-  onSelect: (property: Property) => void;
-}) {
+function PropertyResults({ properties }: { properties: Property[] }) {
   const [limit, setLimit] = useState(PAGE_SIZE);
 
   return (
     <>
       <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-7 lg:gap-8">
         {properties.slice(0, limit).map((property) => (
-          <PropertyCard key={property.code} property={property} onSelect={onSelect} />
+          <PropertyCard key={property.code} property={property} />
         ))}
       </div>
       {limit < properties.length && (

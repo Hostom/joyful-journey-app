@@ -1,7 +1,7 @@
 import { WhatsAppIcon } from "./WhatsAppIcon";
 import { useState, useEffect } from "react";
-import { useLocation } from "@tanstack/react-router";
-import { PROPERTIES } from "@/data/properties";
+import { useMatch } from "@tanstack/react-router";
+import { propertyPath } from "@/lib/property-link";
 import { useLeadForm } from "@/lib/useLeadForm";
 
 export function WhatsAppButton({
@@ -11,35 +11,22 @@ export function WhatsAppButton({
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const location = useLocation();
+  const currentProperty = useMatch({ from: "/imoveis/$code", shouldThrow: false })?.loaderData?.property;
+  const propertyCode = currentProperty?.code ?? null;
 
   const [messageText, setMessageText] = useState("");
   const [openedAt, setOpenedAt] = useState<string>("");
 
   // Track page change to pre-fill the correct message
   useEffect(() => {
-    const pathname = location.pathname;
-    const propertyCodeMatch = pathname.match(/\/imoveis\/(\d{5})/);
-    const currentProperty = propertyCodeMatch
-      ? PROPERTIES.find((p) => p.code === propertyCodeMatch[1])
-      : null;
-
-    const origin = typeof window !== "undefined" ? window.location.origin : "https://www.fenomenoimoveis.com.br";
-
     if (currentProperty) {
       setMessageText(
-        `Olá, tenho interesse no imóvel "${currentProperty.name}" (Código: ${currentProperty.code}) - ${origin}/imoveis/${currentProperty.code}. Gostaria de mais informações.`
+        `Olá, tenho interesse no imóvel "${currentProperty.name}" (Código: ${currentProperty.code}) - ${window.location.origin}${propertyPath(currentProperty.code)}. Gostaria de mais informações.`
       );
     } else {
       setMessageText("Olá! Gostaria de receber mais informações sobre a compra e venda de imóveis.");
     }
-  }, [location.pathname]);
-
-  // Extract property code for lead registration if on property page
-  const pathname = location.pathname;
-  const propertyCodeMatch = pathname.match(/\/imoveis\/(\d{5})/);
-  const propertyCode = propertyCodeMatch ? propertyCodeMatch[1] : null;
-  const isPropertyPage = Boolean(propertyCode);
+  }, [currentProperty]);
 
   const whatsappPhone = "5547999837494";
   const redirectUrl = `https://wa.me/${whatsappPhone}?text=${encodeURIComponent(messageText)}`;
@@ -114,7 +101,7 @@ export function WhatsAppButton({
             </div>
 
             <div className="bg-white rounded-lg p-2.5 shadow-sm text-xs text-gray-800 max-w-[85%] self-start relative rounded-tl-none">
-              {isPropertyPage ? "Quer saber mais sobre este imóvel?" : "Como podemos te ajudar hoje?"}
+              {currentProperty ? "Quer saber mais sobre este imóvel?" : "Como podemos te ajudar hoje?"}
               <span className="block text-[9px] text-gray-400 text-right mt-1">{openedAt}</span>
             </div>
 

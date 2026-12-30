@@ -139,6 +139,8 @@
   --color-cream-stone: #EDE8DA;
   --color-gold-champagne: #D9BC72;
   --color-gold-classic: #C9A24A;
+  --color-gold-burnished: #8A6B2C;
+  --color-gold-deep: #795900;
   --font-display: "Libre Caslon Text", serif;
   --font-sans: "Hanken Grotesk", sans-serif;
 }
@@ -179,6 +181,35 @@
   .reveal-up.active {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+.property-page {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at top right, rgb(22 65 44 / 10%), transparent min(85vw, 52rem)),
+    radial-gradient(ellipse at left 30%, rgb(217 188 114 / 20%), transparent min(95vw, 48rem)),
+    var(--color-cream-stone);
+}
+
+.property-page::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url("/bg-logo-symbol.svg") no-repeat right -5rem top 8rem / clamp(24rem, 36vw, 40rem) auto;
+  mask-image: linear-gradient(to left, black, rgb(0 0 0 / 32%) 28vw);
+  opacity: 0.17;
+}
+
+@media (max-width: 63.99rem) {
+  .property-page::before {
+    background-position: right -2rem top calc(62.5vw + 10rem);
+    background-size: min(72vw, 22rem) auto;
+    mask-image: linear-gradient(to left, black, rgb(0 0 0 / 35%) 65vw);
+    opacity: 0.13;
   }
 }
 

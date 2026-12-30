@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getGoogleMapsKey } from "@/lib/maps.functions";
 
-interface NearbyPlace {
+export interface NearbyPlace {
   name: string;
   type: string;
   distance: number;
